@@ -28,37 +28,78 @@ function Plate({
   );
 }
 
+const pillars = [
+  {
+    title: "Strategy",
+    text: "What do people believe about your brand today, and what needs to change?",
+    image: "/images/studio.webp",
+  },
+  {
+    title: "Design",
+    text: "An identity people recognise even when your logo is out of frame.",
+    image: "/images/wind.webp",
+  },
+  {
+    title: "Storytelling",
+    text: "Reels, shoots and words composed for the channels you use.",
+    image: "/images/bloom.webp",
+  },
+  {
+    title: "Data",
+    text: "We study the response and sharpen the next release.",
+    image: "/images/lime.webp",
+  },
+];
+
 export function About() {
   return (
-    <section id="about" className="spread gutter">
-      <div>
-        <Label>About Moon Socials</Label>
-        <Heading>
-          We don’t do <em>ordinary.</em>
-        </Heading>
-        <p className="body-copy">
-          A brand lives in the details. The way a photo catches the light. The
-          first three seconds of a reel. The words someone uses when they tell a
-          friend about you.
-        </p>
-        <p className="body-copy">
-          We bring strategy, design and storytelling together, then follow the
-          data to see what turns that first impression into a customer.
-        </p>
-        <a className="text-link" href="#founder">
-          Meet our founder <ArrowUpRight size={18} />
-        </a>
+    <section id="about" className="intro gutter">
+      <Label>About Moon Socials</Label>
+      <h2 className="statement reveal">
+        We don’t do ordinary.{" "}
+        <em>A brand lives in the details, and we sweat every one.</em>
+      </h2>
+      <p className="intro-note">
+        The way a photo catches the light. The first three seconds of a reel.
+        We bring strategy, design and storytelling together, then follow the
+        data to see what turns a first impression into a customer.
+      </p>
+      <a className="text-link" href="#founder">
+        Meet our founder <ArrowUpRight size={16} />
+      </a>
+      <ul className="pillars">
+        {pillars.map((p, i) => (
+          <li key={p.title} className="reveal">
+            <Image
+              src={p.image}
+              alt=""
+              fill
+              sizes="(max-width:699px) 90vw, (max-width:959px) 45vw, 22vw"
+            />
+            <div>
+              <span className="chip">{numberLabel(i + 1)}</span>
+              <h3>{p.title}</h3>
+              <p>{p.text}</p>
+            </div>
+          </li>
+        ))}
+      </ul>
+      <div className="facts">
+        <div className="fact-ring reveal">
+          <p>{numberLabel(services.length)}</p>
+          <span>Services under one roof</span>
+        </div>
+        <div className="fact-card reveal">
+          <p>{numberLabel(processSteps.length)}</p>
+          <div>
+            <h3>Steps from brief to launch</h3>
+            <span>
+              Discover, strategize, create and amplify, with you at every
+              review.
+            </span>
+          </div>
+        </div>
       </div>
-      <figure>
-        <Plate
-          src="/images/studio.webp"
-          alt="A silver camera and photographic prints on a creative moodboard"
-          sizes="(max-width:699px) 88vw, 36vw"
-        />
-        <figcaption>
-          Studio notes <span>01 / Art direction</span>
-        </figcaption>
-      </figure>
     </section>
   );
 }
@@ -100,26 +141,42 @@ export function Portfolio() {
 export function Services() {
   return (
     <section id="services" className="index gutter">
-      <Label>Our services</Label>
-      <Heading>
-        Serious about strategy.
-        <br />
-        <em>Obsessed with creativity.</em>
-      </Heading>
-      {services.map((s, i) => (
-        <details
-          key={s.title}
-          name="service"
-          id={i === 0 ? "social-media-marketing" : undefined}
-        >
-          <summary>
-            <span>{numberLabel(i + 1)}</span>
-            <h3>{s.title}</h3>
-            <Plus aria-hidden="true" strokeWidth={1.25} />
-          </summary>
-          <p>{s.detail}</p>
-        </details>
-      ))}
+      <div className="index-intro">
+        <Label>Our services</Label>
+        <Heading>
+          Serious about strategy. <em>Obsessed with creativity.</em>
+        </Heading>
+        <p className="body-copy">
+          Six disciplines, one team. Open any service for the details.
+        </p>
+        <a className="nudge" href="#contact">
+          <span>
+            <strong>Not sure where to start?</strong>
+            Tell us about your brand and we’ll suggest the right mix.
+          </span>
+          <span className="circle" aria-hidden="true">
+            <ArrowUpRight size={18} />
+          </span>
+        </a>
+      </div>
+      <div className="index-list">
+        {services.map((s, i) => (
+          <details
+            key={s.title}
+            name="service"
+            id={i === 0 ? "social-media-marketing" : undefined}
+          >
+            <summary>
+              <span>{numberLabel(i + 1)}</span>
+              <h3>{s.title}</h3>
+              <i aria-hidden="true">
+                <Plus strokeWidth={1.75} />
+              </i>
+            </summary>
+            <p>{s.detail}</p>
+          </details>
+        ))}
+      </div>
     </section>
   );
 }
@@ -127,14 +184,12 @@ export function Services() {
 export function Process() {
   return (
     <section className="method gutter" aria-labelledby="process">
-      <div>
+      <div className="method-intro">
         <p className="label" id="process">
           Our process
         </p>
         <Heading>
-          Quiet influence.
-          <br />
-          <em>Loud impact.</em>
+          Quiet influence. <em>Loud impact.</em>
         </Heading>
         <p className="body-copy">
           The moon moves oceans from a distance. That’s the kind of influence we
@@ -143,15 +198,15 @@ export function Process() {
       </div>
       <ol>
         {processSteps.map(([step, desc], i) => (
-          <li key={step}>
-            <span className="phase" aria-hidden="true" />
-            <div>
-              <h3>
-                <span>{numberLabel(i + 1)}</span>
-                {step}
-              </h3>
-              <p>{desc}</p>
+          <li key={step} className="reveal">
+            <div className="step-top">
+              <span className="phase" aria-hidden="true" />
+              <span className="chip">
+                {i + 1} of {processSteps.length}
+              </span>
             </div>
+            <h3>{step}</h3>
+            <p>{desc}</p>
           </li>
         ))}
       </ol>
@@ -160,64 +215,43 @@ export function Process() {
 }
 
 export function Founder() {
+  const initials = founder.name
+    .split(" ")
+    .map((w) => w[0])
+    .join("");
   return (
     <section id="founder" className="profile gutter">
-      <Label>Meet the founder</Label>
-      <div className="profile-grid">
-        <div>
-          <Heading>
-            Chandni
-            <br />
-            <em>Jindal</em>
-          </Heading>
-          <p className="body-copy">{founder.biography}</p>
-          <a href="#contact" className="text-link">
-            Start a conversation <ArrowUpRight size={18} />
-          </a>
-        </div>
-        {founder.portrait ? (
-          <Plate
-            src={founder.portrait}
-            alt={founder.name}
-            sizes="(max-width:699px) 88vw, 36vw"
-          />
-        ) : (
-          <svg className="monogram" viewBox="0 0 500 500" aria-hidden="true">
-            <circle
-              cx="250"
-              cy="250"
-              r="173"
-              stroke="currentColor"
-              strokeWidth="1.5"
-              fill="none"
-            />
-            <ellipse
-              cx="250"
-              cy="250"
-              rx="250"
-              ry="47"
-              stroke="currentColor"
-              strokeWidth="1.5"
-              fill="none"
-              transform="rotate(-24 250 250)"
-            />
-            <path
-              d="M405 120Q405 157 442 157Q405 157 405 194Q405 157 368 157Q405 157 405 120"
-              fill="currentColor"
-            />
-            <text
-              x="235"
-              y="325"
-              fontSize="243"
-              textAnchor="middle"
-              fontStyle="italic"
-              fill="currentColor"
-            >
-              CJ
-            </text>
-          </svg>
-        )}
+      <div className="profile-intro">
+        <Label>Meet the founder</Label>
+        <Heading>
+          Chandni <em>Jindal</em>
+        </Heading>
+        <a href="#contact" className="text-link">
+          Start a conversation <ArrowUpRight size={16} />
+        </a>
       </div>
+      <figure className="profile-card reveal">
+        {founder.portrait && (
+          <div className="profile-portrait">
+            <Image
+              src={founder.portrait}
+              alt={founder.name}
+              fill
+              sizes="(max-width:699px) 88vw, 30vw"
+            />
+          </div>
+        )}
+        <blockquote>{founder.biography}</blockquote>
+        <figcaption>
+          <span className="avatar" aria-hidden="true">
+            {initials}
+          </span>
+          <span>
+            <strong>{founder.name}</strong>
+            Founder, Moon Socials
+          </span>
+        </figcaption>
+      </figure>
     </section>
   );
 }
@@ -238,13 +272,20 @@ function SocialLinks() {
 }
 
 export function Social() {
+  const studies = [
+    { idx: 1, name: "Form" },
+    { idx: 0, name: "Movement" },
+    { idx: 2, name: "Texture" },
+  ];
   return (
     <section className="social gutter">
-      <Label>Moon Socials / Creative studies</Label>
-      <div className="flex flex-wrap items-baseline justify-between gap-4">
-        <Heading>
-          The social <em>edit.</em>
-        </Heading>
+      <div className="social-head">
+        <div>
+          <Label>Creative studies</Label>
+          <Heading>
+            The social <em>edit.</em>
+          </Heading>
+        </div>
         <div className="flex gap-6">
           <SocialLinks />
         </div>
@@ -255,18 +296,17 @@ export function Social() {
         role="region"
         aria-label="Creative studies"
       >
-        {[1, 0, 2].map((idx, i) => (
-          <figure key={idx}>
+        {studies.map(({ idx, name }, i) => (
+          <figure key={idx} className="reveal">
             <Plate
               {...covers[idx]}
-              sizes={
-                idx === 1
-                  ? "(max-width:699px) 71vw, 29vw"
-                  : "(max-width:699px) 150vw, 65vw"
-              }
+              sizes="(max-width:699px) 78vw, 32vw"
             />
             <figcaption>
-              0{i + 1} / {["Form", "Movement", "Texture"][i]}
+              <span>{name}</span>
+              <small>
+                {i + 1} of {studies.length}
+              </small>
             </figcaption>
           </figure>
         ))}
@@ -278,24 +318,36 @@ export function Social() {
 export function Footer({ email }: { email?: string }) {
   return (
     <footer className="gutter">
-      <div className="footer-row">
+      <div className="footer-top">
+        <div className="footer-brand">
+          <Wordmark />
+          <p>A creative-first digital agency building brands that make waves.</p>
+        </div>
         <nav aria-label="Footer">
-          {navigation.map(([id, label]) => (
-            <a key={id} href={"#" + id}>
-              {label}
-            </a>
-          ))}
+          <div>
+            <p>Site</p>
+            {navigation.map(([id, label]) => (
+              <a key={id} href={"#" + id}>
+                {label}
+              </a>
+            ))}
+          </div>
+          <div>
+            <p>Studio</p>
+            {email && <a href={"mailto:" + email}>{email}</a>}
+            <SocialLinks />
+            <a href="/privacy">Privacy</a>
+          </div>
         </nav>
-        <a href="#home" className="text-link">
-          Back to top <ArrowUp size={18} />
-        </a>
       </div>
-      <Wordmark />
+      <p className="footer-mark" aria-hidden="true">
+        moonsocials
+      </p>
       <div className="footer-row">
         <span>© {new Date().getFullYear()} Moon Socials</span>
-        {email && <a href={"mailto:" + email}>{email}</a>}
-        <SocialLinks />
-        <a href="/privacy">Privacy</a>
+        <a href="#home" className="text-link">
+          Back to top <ArrowUp size={16} />
+        </a>
       </div>
     </footer>
   );

@@ -37,7 +37,7 @@ The sender must be a bare email address at a verified domain. The public inbox i
 - [lib/content.ts](lib/content.ts) holds the site name, URLs, service copy, process, founder, approved projects and social links. The work section and navigation link appear together after the first project is added. Use local image paths and meaningful alt text. Keep the first service tied to the moon.
 - [components/hero.tsx](components/hero.tsx) and [app/cover.css](app/cover.css) implement the reveal. The separate hero layers in [public/images](public/images) allow the moon to turn without moving the horizon. The original art is AI-generated and awaits client approval. No model on this site is identified as the founder.
 - Add the approved founder portrait via `founder.portrait`. Replace the monogram and proposed biography only with verified material. Use verified HTTPS profile URLs for `socials`.
-- [app/globals.css](app/globals.css) holds the core tokens. [DESIGN.md](DESIGN.md) covers visual rules. Local DM Sans and Instrument Serif come from Fontsource under their bundled OFL licences.
+- [app/globals.css](app/globals.css) holds the core tokens. [DESIGN.md](DESIGN.md) covers visual rules. Local Geist comes from Fontsource under its bundled OFL licence.
 - [app/api/enquiry/route.ts](app/api/enquiry/route.ts) handles email. [lib/enquiry.ts](lib/enquiry.ts) shares input rules and plain-text formatting. There is no database.
 
 ## Check changes

@@ -1,15 +1,24 @@
 @import "tailwindcss";
 
 :root {
-  --ink: #10110f;
-  --paper: #f6f6f2;
-  --accent: #D4FF3A;
-  --line: color-mix(in srgb, currentColor 24%, transparent);
-  --gutter: 5vw;
-  --space: clamp(5rem, 9vw, 12rem);
-  --bar: 76px;
+  --ink: #0a0b0e;
+  --paper: #eceef3;
+  --surface: #16181d;
+  --surface-2: #1e2027;
+  --muted: #8d929c;
+  --muted-display: #5f636c;
+  --glass: #1a1c228c;
+  --accent: #d4ff3a;
+  --line: color-mix(in srgb, currentColor 12%, transparent);
+  --gutter: clamp(20px, 2.8vw, 40px);
+  --max: 1440px;
+  --space: clamp(6rem, 11vw, 11rem);
+  --bar: 84px;
+  --radius: 28px;
+  --radius-lg: 44px;
   --ease: cubic-bezier(0.16, 0.76, 0.26, 1);
   --speed: 0.3s;
+  color-scheme: dark;
 }
 ::selection {
   color: var(--ink);
@@ -18,15 +27,17 @@
 html {
   scroll-behavior: smooth;
   scroll-padding-top: var(--bar);
+  background: var(--ink);
 }
 body {
-  color: var(--ink);
-  background: var(--paper);
+  color: var(--paper);
+  background: var(--ink);
   font:
-    500 1rem/1.5 var(--sans),
-    Arial,
+    400 1rem/1.5 var(--sans),
+    system-ui,
+    -apple-system,
     sans-serif;
-  letter-spacing: -0.025em;
+  -webkit-font-smoothing: antialiased;
 }
 button,
 summary,
@@ -39,16 +50,18 @@ summary {
   touch-action: manipulation;
 }
 :focus-visible {
-  outline: 3px solid var(--accent);
+  outline: 2px solid var(--accent);
   outline-offset: 3px;
-  box-shadow: 0 0 0 7px var(--ink);
 }
 .skip {
   position: fixed;
   top: -150px;
   left: 1rem;
-  padding: 1rem;
-  background: white;
+  padding: 12px 20px;
+  border-radius: 999px;
+  color: var(--ink);
+  background: var(--paper);
+  font-weight: 500;
   z-index: 50;
 }
 .skip:focus {
@@ -60,13 +73,12 @@ summary {
   min-height: 44px;
 }
 .gutter {
-  padding-inline: var(--gutter);
+  padding-inline: max(var(--gutter), calc((100% - var(--max)) / 2 + var(--gutter)));
 }
+/* The second phrase of a heading is set in the muted display tone. */
 em {
-  font-family: var(--serif), Georgia, serif;
-  font-weight: 400;
-  font-style: italic;
-  letter-spacing: -0.042em;
+  font-style: normal;
+  color: var(--muted-display);
 }
 .action,
 .text-link,
@@ -79,18 +91,29 @@ em {
   transition:
     color var(--speed),
     background var(--speed),
-    border-color var(--speed);
+    border-color var(--speed),
+    transform var(--speed) var(--ease);
 }
+/* Pill with a round icon well, after the template's primary action. */
 .action {
   background: var(--accent);
   color: var(--ink);
-  border-radius: 5rem;
-  gap: 1.4em;
-  font-size: clamp(15px, 1.15vw, 20px);
-  letter-spacing: -0.03em;
-  font-weight: 600;
-  padding: 1.04em 1.55em;
+  border-radius: 999px;
+  gap: 18px;
+  font-size: 15px;
+  font-weight: 500;
+  padding: 6px 28px 6px 6px;
   white-space: nowrap;
+}
+.action .well {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  background: var(--ink);
+  color: var(--accent);
+  flex: none;
 }
 .action svg,
 .circle svg,
@@ -98,32 +121,31 @@ em {
   transition: transform var(--speed) var(--ease);
 }
 .action svg {
-  width: 1.25em;
-  height: 1.25em;
+  width: 18px;
+  height: 18px;
   stroke-width: 2;
 }
-.action:hover,
-.circle:hover {
-  background: var(--ink);
-  color: white;
-  border-color: var(--ink);
+.action:hover {
+  background: var(--paper);
 }
 .action:hover svg,
 .text-link:hover svg {
   transform: translate(2px, -2px);
 }
 .text-link {
-  font-size: clamp(15px, 1.12vw, 21px);
-  gap: 0.7em;
-  font-weight: 650;
+  font-size: 15px;
+  gap: 0.5em;
+  font-weight: 500;
+  color: var(--paper);
   position: relative;
 }
 .text-link::after {
   content: "";
   position: absolute;
-  inset: auto 0 6px;
+  inset: auto 0 8px;
   height: 1px;
   background: currentColor;
+  opacity: 0.4;
   transform-origin: left;
   transition: transform var(--speed);
 }
@@ -131,48 +153,56 @@ em {
   transform: scaleX(0.35);
 }
 .circle {
-  width: 46px;
-  height: 46px;
-  border: 1px solid currentColor;
+  width: 48px;
+  height: 48px;
   border-radius: 50%;
+  background: var(--paper);
+  color: var(--ink);
+}
+.circle:hover {
+  background: var(--accent);
 }
 .label,
-.scroll-link,
 .kicker {
-  font-size: clamp(11px, 0.84vw, 15px);
-  font-weight: 700;
-  letter-spacing: 0.115em;
-  text-transform: uppercase;
+  font-size: 13px;
+  font-weight: 500;
+  letter-spacing: 0;
 }
 .label {
-  display: flex;
+  display: inline-flex;
   align-items: center;
-  gap: 12px;
-  line-height: 1.2;
+  gap: 8px;
+  line-height: 1;
+  padding: 8px 14px 8px 10px;
+  border-radius: 999px;
+  background: var(--surface);
+  color: color-mix(in srgb, var(--paper) 80%, transparent);
 }
 .label:before {
   content: "";
   display: inline-block;
-  width: 9px;
-  height: 9px;
+  width: 7px;
+  height: 7px;
   border-radius: 50%;
   background: var(--accent);
-  box-shadow: 0 0 0 1px var(--ink);
 }
 @keyframes enter {
   from {
-    opacity: 0.25;
-    transform: translateY(18px);
+    opacity: 0;
+    filter: blur(8px);
+    transform: translateY(8px);
   }
   to {
     opacity: 1;
+    filter: none;
     transform: none;
   }
 }
 @media (max-width: 959px) {
   :root {
-    --bar: 66px;
-    --gutter: 6vw;
+    --bar: 68px;
+    --radius: 22px;
+    --radius-lg: 32px;
   }
 }
 @media (prefers-reduced-motion: reduce) {
@@ -204,9 +234,7 @@ em {
     width: 100%;
     gap: 0;
     justify-content: space-between;
+    background: none;
     font-size: 13px;
-  }
-  .masthead .main-links a:before {
-    display: none;
   }
 }

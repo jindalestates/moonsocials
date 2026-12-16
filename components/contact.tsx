@@ -100,9 +100,7 @@ export default function Contact({
       <div>
         <Label>Get in touch</Label>
         <Heading>
-          Ready to
-          <br />
-          make <em>waves?</em>
+          Ready to <em>make waves?</em>
         </Heading>
         <p className="contact-note">
           {enabled
@@ -192,6 +190,9 @@ export default function Contact({
             type="submit"
             disabled={status === "sending" || status === "sent"}
           >
+            <span className="well" aria-hidden="true">
+              {enabled || email ? <ArrowUpRight /> : <Download />}
+            </span>
             {enabled
               ? status === "sending"
                 ? "Sending…"
@@ -201,7 +202,6 @@ export default function Contact({
               : email
                 ? "Prepare email"
                 : "Save project brief"}
-            {enabled || email ? <ArrowUpRight /> : <Download />}
           </button>
           <p role="status" className={status === "error" ? "error" : ""}>
             {message}
