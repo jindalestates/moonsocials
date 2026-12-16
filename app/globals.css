@@ -1,0 +1,212 @@
+@import "tailwindcss";
+
+:root {
+  --ink: #10110f;
+  --paper: #f6f6f2;
+  --accent: #D4FF3A;
+  --line: color-mix(in srgb, currentColor 24%, transparent);
+  --gutter: 5vw;
+  --space: clamp(5rem, 9vw, 12rem);
+  --bar: 76px;
+  --ease: cubic-bezier(0.16, 0.76, 0.26, 1);
+  --speed: 0.3s;
+}
+::selection {
+  color: var(--ink);
+  background: var(--accent);
+}
+html {
+  scroll-behavior: smooth;
+  scroll-padding-top: var(--bar);
+}
+body {
+  color: var(--ink);
+  background: var(--paper);
+  font:
+    500 1rem/1.5 var(--sans),
+    Arial,
+    sans-serif;
+  letter-spacing: -0.025em;
+}
+button,
+summary,
+select {
+  cursor: pointer;
+}
+a,
+button,
+summary {
+  touch-action: manipulation;
+}
+:focus-visible {
+  outline: 3px solid var(--accent);
+  outline-offset: 3px;
+  box-shadow: 0 0 0 7px var(--ink);
+}
+.skip {
+  position: fixed;
+  top: -150px;
+  left: 1rem;
+  padding: 1rem;
+  background: white;
+  z-index: 50;
+}
+.skip:focus {
+  top: 1rem;
+}
+.masthead > a {
+  display: flex;
+  align-items: center;
+  min-height: 44px;
+}
+.gutter {
+  padding-inline: var(--gutter);
+}
+em {
+  font-family: var(--serif), Georgia, serif;
+  font-weight: 400;
+  font-style: italic;
+  letter-spacing: -0.042em;
+}
+.action,
+.text-link,
+.circle,
+.menu-toggle {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  transition:
+    color var(--speed),
+    background var(--speed),
+    border-color var(--speed);
+}
+.action {
+  background: var(--accent);
+  color: var(--ink);
+  border-radius: 5rem;
+  gap: 1.4em;
+  font-size: clamp(15px, 1.15vw, 20px);
+  letter-spacing: -0.03em;
+  font-weight: 600;
+  padding: 1.04em 1.55em;
+  white-space: nowrap;
+}
+.action svg,
+.circle svg,
+.text-link svg {
+  transition: transform var(--speed) var(--ease);
+}
+.action svg {
+  width: 1.25em;
+  height: 1.25em;
+  stroke-width: 2;
+}
+.action:hover,
+.circle:hover {
+  background: var(--ink);
+  color: white;
+  border-color: var(--ink);
+}
+.action:hover svg,
+.text-link:hover svg {
+  transform: translate(2px, -2px);
+}
+.text-link {
+  font-size: clamp(15px, 1.12vw, 21px);
+  gap: 0.7em;
+  font-weight: 650;
+  position: relative;
+}
+.text-link::after {
+  content: "";
+  position: absolute;
+  inset: auto 0 6px;
+  height: 1px;
+  background: currentColor;
+  transform-origin: left;
+  transition: transform var(--speed);
+}
+.text-link:hover::after {
+  transform: scaleX(0.35);
+}
+.circle {
+  width: 46px;
+  height: 46px;
+  border: 1px solid currentColor;
+  border-radius: 50%;
+}
+.label,
+.scroll-link,
+.kicker {
+  font-size: clamp(11px, 0.84vw, 15px);
+  font-weight: 700;
+  letter-spacing: 0.115em;
+  text-transform: uppercase;
+}
+.label {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  line-height: 1.2;
+}
+.label:before {
+  content: "";
+  display: inline-block;
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: var(--accent);
+  box-shadow: 0 0 0 1px var(--ink);
+}
+@keyframes enter {
+  from {
+    opacity: 0.25;
+    transform: translateY(18px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+@media (max-width: 959px) {
+  :root {
+    --bar: 66px;
+    --gutter: 6vw;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::after,
+  *::before {
+    animation: none !important;
+    transition: none !important;
+    scroll-behavior: auto !important;
+  }
+}
+@media (scripting: none) {
+  .js-only {
+    display: none !important;
+  }
+  .masthead {
+    position: relative;
+    flex-wrap: wrap;
+    height: auto;
+    min-height: var(--bar);
+    background: var(--ink);
+    padding-block: 0.5rem;
+  }
+  .masthead .main-links {
+    display: flex;
+    position: static;
+    transform: none;
+    order: 3;
+    width: 100%;
+    gap: 0;
+    justify-content: space-between;
+    font-size: 13px;
+  }
+  .masthead .main-links a:before {
+    display: none;
+  }
+}

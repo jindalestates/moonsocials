@@ -1,0 +1,72 @@
+.enquiry {
+  color-scheme: dark;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 32px 1.8vw;
+}
+.enquiry label {
+  font-size: clamp(15px, 1.1vw, 22px);
+  font-weight: 600;
+}
+.enquiry small {
+  font-weight: 450;
+  font-size: 0.87em;
+}
+.enquiry :is(input, textarea, select) {
+  display: block;
+  width: 100%;
+  max-width: 100%;
+  min-height: 48px;
+  padding: 12px 0;
+  border-bottom: 1px solid #ffffff80;
+  border-radius: 0;
+  font-weight: 450;
+  font-size: max(16px, 1.13vw);
+  letter-spacing: -0.02em;
+  background: transparent;
+}
+.enquiry textarea {
+  resize: vertical;
+}
+.enquiry :is(input, textarea, select):focus {
+  outline: none;
+  border-color: var(--accent);
+  box-shadow: 0 2px var(--accent);
+}
+.enquiry :user-invalid {
+  border-bottom: 2px dashed var(--accent);
+}
+.enquiry select {
+  text-overflow: ellipsis;
+}
+.enquiry a {
+  text-decoration: underline;
+}
+.enquiry button:hover {
+  background: var(--paper);
+  color: var(--ink);
+}
+.enquiry > p {
+  font-size: 14px;
+}
+.enquiry button:disabled {
+  background: #444;
+  color: white;
+  cursor: default;
+}
+.enquiry .wide {
+  grid-column: 1/-1;
+}
+.enquiry [role="status"] {
+  margin-top: 1rem;
+}
+.enquiry .error {
+  color: var(--accent);
+}
+@media (max-width: 600px) {
+  .enquiry {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 24px;
+    margin-top: 28px;
+  }
+}

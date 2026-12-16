@@ -1,0 +1,53 @@
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { parseEnquiry, formatBrief } from "../lib/enquiry.ts";
+import { createLimiter } from "../lib/limits.ts";
+
+const base = {
+  name: "  Jo Smith ",
+  email: "jo@example.com",
+  details: "Creative direction\nfor a launch.",
+};
+const parse = (extra) => parseEnquiry({ ...base, ...extra }, ["Branding"]);
+
+test("normalizes the contact fields and accepts a minimal brief", () => {
+  const data = parse({});
+  assert.equal(data.name, "Jo Smith");
+  assert.equal(
+    formatBrief(data),
+    "From: Jo Smith <jo@example.com>\n\n" + base.details,
+  );
+});
+test("keeps optional information when supplied", () => {
+  const data = parse({ brand: "Example", budget: "10k", service: "Branding" });
+  assert.ok(
+    formatBrief(data).includes(
+      "Brand: Example\nService: Branding\nBudget: 10k",
+    ),
+  );
+});
+test("rejects malformed data, empty fields, header injection and spam", () => {
+  for (const extra of [
+    { name: " " },
+    { name: 23 },
+    { name: "A\nB" },
+    { email: "a@b" },
+    { email: "a@b.c\r\nBcc: a@b.c" },
+    { email: "a@b.c,c@d.e" },
+    { details: "  " },
+    { details: "x".repeat(3001) },
+    { budget: [] },
+    { service: "Other" },
+    { website: "filled" },
+  ])
+    assert.equal(parse(extra), null);
+  assert.equal(parseEnquiry(null, []), null);
+});
+test("request limits are isolated and reset per window", () => {
+  const allow = createLimiter(2, 1000);
+  assert.ok(allow("one", 0));
+  assert.ok(allow("one", 0));
+  assert.equal(allow("one", 999), false);
+  assert.ok(allow("two", 999));
+  assert.ok(allow("one", 1000));
+});
