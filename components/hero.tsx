@@ -80,7 +80,7 @@ export default function Hero() {
 
   return (
     <section
-      className="hero gutter"
+      className="hero"
       id="home"
       aria-label="Moon Socials introduction"
       data-reveal={revealed}
@@ -103,9 +103,32 @@ export default function Hero() {
         <i />
         <i />
       </div>
-      <h1>
-        <span>Moon</span> <em>Socials</em>
-      </h1>
+      <div className="hero-copy">
+        <h1>
+          <span className="sr-only">Moon Socials: </span>
+          Brands that
+          <br />
+          <em>make waves.</em>
+        </h1>
+        <p>
+          A creative-first digital agency for social media, branding,
+          performance marketing and shoots, one story at a time.
+        </p>
+        <div className="hero-actions">
+          <Action href="#contact">Let’s Make Waves</Action>
+          <a className="text-link" href="#services">
+            Our services
+          </a>
+        </div>
+      </div>
+      <a className="hero-card" href="#social-media-marketing">
+        <span className="chip">Service 01</span>
+        <span className="hero-card-title">{services[0].title}</span>
+        <span className="hero-card-note">
+          <span className="pointer-hint">Hover the moon to preview</span>
+          <span className="touch-hint">Tap the moon to preview</span>
+        </span>
+      </a>
       <div
         ref={stage}
         className="lunar-stage"
@@ -201,13 +224,12 @@ export default function Hero() {
           </a>
         </div>
       </div>
-      <div className="hero-actions">
-        <p>A creative-first digital agency building brands that make waves.</p>
-        <a className="circle" href="#about" aria-label="Scroll to explore">
-          <ArrowDown strokeWidth={1.6} />
-        </a>
-        <Action href="#contact">Let’s Make Waves</Action>
-      </div>
+      <p className="hero-wordmark" aria-hidden="true">
+        moonsocials
+      </p>
+      <a className="circle scroll-cue" href="#about" aria-label="Scroll to explore">
+        <ArrowDown size={20} strokeWidth={1.8} />
+      </a>
     </section>
   );
 }

@@ -37,8 +37,10 @@ export function Action({
 }) {
   return (
     <a href={href} className={"action " + className}>
+      <span className="well" aria-hidden="true">
+        <ArrowUpRight />
+      </span>
       {children}
-      <ArrowUpRight aria-hidden="true" />
     </a>
   );
 }

@@ -7,17 +7,10 @@ import "./cover.css";
 import "./editorial.css";
 
 const sans = localFont({
-  src: "../node_modules/@fontsource-variable/dm-sans/files/dm-sans-latin-wght-normal.woff2",
-  weight: "100 1000",
+  src: "../node_modules/@fontsource-variable/geist/files/geist-latin-wght-normal.woff2",
+  weight: "100 900",
   variable: "--sans",
   display: "swap",
-});
-const serif = localFont({
-  src: "../node_modules/@fontsource/instrument-serif/files/instrument-serif-latin-400-italic.woff2",
-  style: "italic",
-  variable: "--serif",
-  display: "swap",
-  adjustFontFallback: "Times New Roman",
 });
 
 export const metadata: Metadata = {
@@ -34,7 +27,7 @@ export default async function Layout({
   // Request-specific script nonces must also be present on secondary pages.
   await connection();
   return (
-    <html lang="en" className={sans.variable + " " + serif.variable}>
+    <html lang="en" className={sans.variable}>
       <body>{children}</body>
     </html>
   );
