@@ -96,6 +96,10 @@ export default function Hero() {
           />
           <span>for.</span>
         </p>
+        <p className="tagline-sub">
+          A social media &amp; branding agency in Mumbai. Strategy, content and
+          performance for 250+ brands.
+        </p>
       </div>
     </section>
   );

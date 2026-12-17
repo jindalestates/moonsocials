@@ -436,30 +436,47 @@ dialog::backdrop {
 /* Portrait: MOON above the moon, SOCIALS below */
 @media (max-aspect-ratio: 4/5) {
   .scene {
-    --moon: min(64vw, 27svh);
-    --cy: 38%;
-    --word: min(78vw, 420px);
+    --moon: min(78vw, 38svh);
+    --cy: 43%;
+    --word: min(82vw, 440px);
   }
   .word-moon,
   .word-socials {
     left: 50%;
     right: auto;
   }
+  /* Phone shapes vary too much for the traced ridge; keep the words whole. */
+  .words-layer {
+    -webkit-mask-image: none;
+    mask-image: none;
+  }
+  /* MOON sits just above the moon, SOCIALS just below it. */
   .word-moon {
-    top: 92px;
+    top: calc(var(--cy) - var(--moon) / 2 - 22px);
     bottom: auto;
-    transform: translate3d(-50%, calc(var(--fly, 0) * -14vh), calc(var(--fly, 0) * 650px));
+    transform: translate3d(-50%, -100%, 0);
   }
   .word-moon svg {
-    width: calc(var(--word) * 0.62);
+    width: calc(var(--word) * 0.6);
   }
   .word-socials {
-    top: calc(var(--cy) + var(--moon) / 2 + 40px);
+    top: calc(var(--cy) + var(--moon) / 2 + 22px);
     transform: translate3d(-50%, calc(var(--fly, 0) * 14vh), calc(var(--fly, 0) * 650px));
   }
+  /* Tagline: centred, larger, on a soft fade so it reads over the water. */
   .hud {
-    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-columns: minmax(0, 1fr);
+    justify-items: center;
+    padding-top: 72px;
+    padding-bottom: calc(clamp(22px, 4vh, 40px) + env(safe-area-inset-bottom, 0px));
+    background: linear-gradient(to top, rgba(0, 0, 0, 0.72), rgba(0, 0, 0, 0.38) 55%, transparent);
   }
+  .hud .tagline {
+    justify-content: center;
+    font-size: clamp(17px, 4.9vw, 24px);
+    text-shadow: 0 1px 12px rgba(0, 0, 0, 0.6);
+  }
+
   .cta-links a {
     grid-template-columns: minmax(0, 1fr) auto;
   }
@@ -467,11 +484,7 @@ dialog::backdrop {
     grid-column: 1 / -1;
   }
 }
-@media (max-width: 520px) {
-  .tagline {
-    font-size: 17px;
-  }
-}
+
 
 .main-links a[aria-disabled],
 #menu a[aria-disabled] {
@@ -497,4 +510,28 @@ dialog::backdrop {
 }
 .tagline .tagline-word .text-rotate {
   flex-wrap: nowrap;
+}
+
+/* One plain line saying what Moon Socials does. */
+.hud .tagline-sub {
+  grid-column: 1 / -1;
+  max-width: 46ch;
+  margin-top: -8px;
+  font-size: clamp(13px, 1.05vw, 16px);
+  line-height: 1.45;
+  color: rgba(243, 241, 234, 0.72);
+}
+@media (max-aspect-ratio: 4/5) {
+  .hud .tagline-sub {
+    text-align: center;
+    max-width: 40ch;
+    text-wrap: balance;
+    text-shadow: 0 1px 10px rgba(0, 0, 0, 0.6);
+  }
+}
+
+/* Home already shows the big MOON / SOCIALS wordmark, so the small header
+   logo is hidden there to avoid naming the brand twice. */
+body:has(.scene) .masthead > a {
+  visibility: hidden;
 }

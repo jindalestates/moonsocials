@@ -1,7 +1,7 @@
 export const site = {
   name: "Moon Socials",
   url: "https://moonsocials.in",
-  title: "Moon Socials — Brands people stop scrolling for",
+  title: "Moon Socials — Social media & branding agency, Mumbai",
   description:
     "Moon Socials is a founder-led branding and social media agency in Mumbai. Strategy, content, production and performance for 250+ brands, from Disney to Shelter 6.",
 };
