@@ -83,7 +83,7 @@ export default function Hero() {
         <p className="tagline" aria-label="Brands people stop scrolling for.">
           <span>Brands people stop</span>
           <RotatingText
-            texts={["scrolling", "sharing", "saving"]}
+            texts={["scrolling", "searching", "looking", "saving"]}
             effect="slide"
             direction="up"
             highlight
