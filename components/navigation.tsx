@@ -1,60 +1,73 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import Link from "next/link";
+import { usePathname } from "next/navigation";
+import { useEffect, useRef } from "react";
 import { Menu, X } from "lucide-react";
-import { navigation, numberLabel } from "@/lib/content";
+import { contact, navigation, numberLabel } from "@/lib/content";
 import { Action, Wordmark } from "./type";
 
 export default function Navigation() {
   const menu = useRef<HTMLDialogElement>(null);
-  const [active, setActive] = useState("home");
-  const [scrolled, setScrolled] = useState(false);
+  const path = usePathname();
+  // The contact page is light, so the bar needs its dark backing there.
+  const solid = path === "/contact";
 
   useEffect(() => {
-    const sections = navigation.map(([id]) => document.getElementById(id)!);
-    const update = () => {
-      setScrolled(window.scrollY > 42);
-      const section = sections.findLast(
-        (el) => el.getBoundingClientRect().top <= window.innerHeight * 0.35,
-      );
-      setActive(section?.id ?? "home");
-    };
-    update();
-    window.addEventListener("scroll", update, { passive: true });
-    window.addEventListener("resize", update);
     const desktop = matchMedia("(min-width: 960px)");
     const close = () => menu.current?.close();
     desktop.addEventListener("change", close);
     return () => {
-      window.removeEventListener("scroll", update);
-      window.removeEventListener("resize", update);
       desktop.removeEventListener("change", close);
     };
   }, []);
 
-  const items = navigation.map(([id, label], i) => (
-    <a
-      href={"#" + id}
-      key={id}
-      aria-current={active === id ? "location" : undefined}
-      onClick={() => menu.current?.close()}
-    >
-      <small aria-hidden="true">{numberLabel(i + 1)}</small>
-      {label}
-    </a>
-  ));
+  // Only Contact leads anywhere; the other tabs are shown but inactive.
+  const items = navigation.map(([id, label], i) => {
+    const content = (
+      <>
+        <small aria-hidden="true">{numberLabel(i + 1)}</small>
+        <span>{label}</span>
+      </>
+    );
+    if (id === "home")
+      return (
+        <Link
+          key={id}
+          href="/"
+          aria-current={path === "/" ? "page" : undefined}
+          onClick={() => menu.current?.close()}
+        >
+          {content}
+        </Link>
+      );
+    return id === "contact" ? (
+      <Link
+        key={id}
+        href="/contact"
+        aria-current={path === "/contact" ? "page" : undefined}
+        onClick={() => menu.current?.close()}
+      >
+        {content}
+      </Link>
+    ) : (
+      <a key={id} aria-disabled="true" aria-current={id === "home" && path === "/" ? "page" : undefined}>
+        {content}
+      </a>
+    );
+  });
   return (
-    <header className={"masthead gutter" + (scrolled ? " solid" : "")}>
-      <a href="#home">
+    <header className={"masthead gutter" + (solid ? " solid" : "")}>
+      <Link href="/">
         <Wordmark />
         <span className="sr-only"> home</span>
-      </a>
+      </Link>
       <nav aria-label="Main" className="main-links">
         {items}
       </nav>
       <div className="flex items-center gap-3">
-        <Action href="#contact" className="header-action">
-          Let’s Talk
+        <Action href={"mailto:" + contact.email} className="header-action">
+          Start a project
         </Action>
         <button
           type="button"

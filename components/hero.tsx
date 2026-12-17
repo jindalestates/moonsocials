@@ -1,212 +1,101 @@
 "use client";
 
-import Image from "next/image";
-import { useEffect, useRef, useState } from "react";
-import { ArrowDown, MousePointer2, Plus, X } from "lucide-react";
-import { covers, services, socialOffer } from "@/lib/content";
-import { Action } from "./type";
-
-function Orbit({ front = false }: { front?: boolean }) {
-  return (
-    <svg
-      className={"moon-orbit " + (front ? "front" : "back")}
-      viewBox="0 0 600 210"
-      fill="none"
-      aria-hidden="true"
-    >
-      <path
-        stroke="currentColor"
-        strokeWidth="1.35"
-        d={front ? "M1 105a299 85 0 1 0 598 0" : "M1 105a299 85 0 1 1 598 0"}
-      />
-      {front && (
-        <path
-          fill="currentColor"
-          d="M505 139Q506 167 531 167Q506 168 505 194Q504 168 479 167Q504 167 505 139"
-        />
-      )}
-    </svg>
-  );
-}
-
-function SocialArt() {
-  return (
-    <div className="social-art" aria-hidden="true">
-      {[covers[2].src, covers[0].src, "/images/studio.webp", covers[1].src].map(
-        (src, i) => (
-          <div key={i} className="print">
-            <Image
-              src={src}
-              alt=""
-              fill
-              sizes="(max-width: 760px) 30vw, 32vw"
-              fetchPriority="low"
-            />
-          </div>
-        ),
-      )}
-    </div>
-  );
-}
+import { useEffect, useRef } from "react";
+import { createMoonDust } from "./moon-dust";
+import { MoonMark, SocialsMark } from "./type";
+import RotatingText from "./RotatingText";
 
 export default function Hero() {
-  const [mode, setMode] = useState<"closed" | "hover" | "open">("closed");
-  const [loaded, setLoaded] = useState(false);
-  const revealed = mode !== "closed";
-  const trigger = useRef<HTMLButtonElement>(null);
-  const stage = useRef<HTMLDivElement>(null);
+  const tilt = useRef<HTMLDivElement>(null);
+  const moonHost = useRef<HTMLButtonElement>(null);
+  const bgVideo = useRef<HTMLVideoElement>(null);
 
+  // Background loop: start it, and restart it if the browser ever stops it.
   useEffect(() => {
-    if (!revealed) return;
-    const escape = (e: KeyboardEvent) => {
-      if (e.key === "Escape") {
-        if (stage.current?.contains(document.activeElement))
-          trigger.current?.focus({ preventScroll: true });
-        setMode("closed");
-      }
+    const v = bgVideo.current!;
+    const start = () => {
+      if (v.paused && !document.hidden) v.play().catch(() => {});
     };
-    const outside = (e: Event) => {
-      if (!stage.current?.contains(e.target as Node)) setMode("closed");
-    };
-    document.addEventListener("keydown", escape);
-    document.addEventListener("pointerdown", outside);
-    document.addEventListener("focusin", outside);
+    start();
+    v.addEventListener("pause", start);
+    document.addEventListener("visibilitychange", start);
     return () => {
-      document.removeEventListener("keydown", escape);
-      document.removeEventListener("pointerdown", outside);
-      document.removeEventListener("focusin", outside);
+      v.removeEventListener("pause", start);
+      document.removeEventListener("visibilitychange", start);
     };
-  }, [revealed]);
+  }, []);
+
+  // Moon: the supplied photographic moon with its dust layer (see moon-dust.ts).
+  useEffect(() => {
+    const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const engine = createMoonDust(moonHost.current!, {
+      photo: "/bg/moon-atlas.webp",
+      reducedMotion: reduced,
+    });
+    if (!engine) {
+      tilt.current!.dataset.fallback = "true";
+      return;
+    }
+    const visibility = () => engine.setVisible(!document.hidden);
+    document.addEventListener("visibilitychange", visibility);
+    return () => {
+      document.removeEventListener("visibilitychange", visibility);
+      engine.destroy();
+    };
+  }, []);
 
   return (
-    <section
-      className="hero gutter"
-      id="home"
-      aria-label="Moon Socials introduction"
-      data-reveal={revealed}
-    >
-      <div className="horizon">
-        <Image
-          src="/images/night-lake.webp"
-          alt=""
-          fill
-          preload
-          fetchPriority="high"
-          sizes="(max-width:760px) 195vw, 100vw"
-          quality={85}
+    <section className="scene" aria-labelledby="hero-title">
+      <video
+        ref={bgVideo}
+        className="scene-bg"
+        src="/bg/lake.mp4"
+        poster="/bg/lake-poster.jpg"
+        muted
+        loop
+        autoPlay
+        playsInline
+        preload="auto"
+        aria-hidden="true"
+        tabIndex={-1}
+      />
+      <div className="grain" aria-hidden="true" />
+      <h1 id="hero-title" className="sr-only">
+        Moon Socials. Brands people stop scrolling for.
+      </h1>
+      <div className="moon-tilt" ref={tilt}>
+        <button
+          type="button"
+          ref={moonHost}
+          className="moon-host"
+          aria-label="Scatter moon dust. Hover, click or press Enter."
         />
       </div>
-      <div className="stars" aria-hidden="true">
-        <i />
-        <i />
-        <i />
-        <i />
-        <i />
+      <div className="words-layer" aria-hidden="true">
+        <div className="word word-moon">
+          <MoonMark />
+        </div>
+        <div className="word word-socials">
+          <SocialsMark />
+        </div>
       </div>
-      <h1>
-        <span>Moon</span> <em>Socials</em>
-      </h1>
-      <div
-        ref={stage}
-        className="lunar-stage"
-        onPointerEnter={(e) => {
-          if (e.pointerType === "mouse" && !revealed) {
-            setLoaded(true);
-            setMode("hover");
-          }
-        }}
-        onPointerLeave={() => {
-          if (
-            mode === "hover" &&
-            !stage.current?.contains(document.activeElement)
-          )
-            setMode("closed");
-        }}
-      >
-        {loaded && <SocialArt />}
-        <Orbit />
-        <div className="moon-disc">
-          <Image
-            src="/images/moon.webp"
-            alt=""
-            fill
-            preload
-            fetchPriority="high"
-            sizes="(max-width:760px) 75vw, (max-aspect-ratio:1/1) 45vw, 36vw"
-            className="cover"
+      <div className="hud gutter">
+        <p className="tagline" aria-label="Brands people stop scrolling for.">
+          <span>Brands people stop</span>
+          <RotatingText
+            texts={["scrolling", "sharing", "saving"]}
+            effect="slide"
+            direction="up"
+            highlight
+            highlightColor="#d4ff3a"
+            staggerDuration={0.025}
+            staggerFrom="last"
+            rotationInterval={3500}
+            mainClassName="tagline-word"
+            aria-hidden="true"
           />
-        </div>
-        <Orbit front />
-        <button
-          className="moon-trigger js-only"
-          ref={trigger}
-          type="button"
-          aria-label={
-            mode === "open" ? "Close Social Media Marketing" : undefined
-          }
-          aria-expanded={revealed}
-          aria-controls="social-preview"
-          onClick={() => {
-            setLoaded(true);
-            setMode(mode === "open" ? "closed" : "open");
-          }}
-        >
-          <span className="moon-hint">
-            <span className="pointer-hint">
-              <MousePointer2 size={16} fill="currentColor" />
-              Hover to explore
-            </span>
-            <span className="touch-hint">
-              <Plus size={17} />
-              Tap to explore
-            </span>
-          </span>
-          <span className="sr-only">
-            {" "}
-            Social Media Marketing. Press to{" "}
-            {mode === "hover" ? "keep open" : "toggle"}.
-          </span>
-          {mode === "open" && (
-            <span className="moon-close">
-              <X size={21} />
-            </span>
-          )}
-        </button>
-        <div
-          className="moon-preview"
-          id="social-preview"
-          inert={!revealed}
-          aria-hidden={!revealed}
-        >
-          <h2>
-            {services[0].title.replace(" Marketing", "")} <br />
-            <em>Marketing</em>
-          </h2>
-          <p>{socialOffer}</p>
-          <a
-            className="text-link"
-            href="#social-media-marketing"
-            onClick={() => {
-              const row = document.querySelector<HTMLDetailsElement>(
-                "#social-media-marketing",
-              );
-              if (row) {
-                row.open = true;
-                row.querySelector("summary")?.focus({ preventScroll: true });
-              }
-              setMode("closed");
-            }}
-          >
-            See what’s included <ArrowDown size={16} />
-          </a>
-        </div>
-      </div>
-      <div className="hero-actions">
-        <p>A creative-first digital agency building brands that make waves.</p>
-        <a className="circle" href="#about" aria-label="Scroll to explore">
-          <ArrowDown strokeWidth={1.6} />
-        </a>
-        <Action href="#contact">Let’s Make Waves</Action>
+          <span>for.</span>
+        </p>
       </div>
     </section>
   );

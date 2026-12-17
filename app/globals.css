@@ -1,15 +1,21 @@
 @import "tailwindcss";
 
 :root {
-  --ink: #10110f;
-  --paper: #f6f6f2;
-  --accent: #D4FF3A;
-  --line: color-mix(in srgb, currentColor 24%, transparent);
-  --gutter: 5vw;
-  --space: clamp(5rem, 9vw, 12rem);
+  --ink: #07051f;
+  --night: #0c0057;
+  --paper: #f3f1ea;
+  --muted: #9894bd;
+  --muted-light: #5e5b70;
+  --accent: #d4ff3a;
+  --line: rgba(243, 241, 234, 0.14);
+  --radius: clamp(20px, 2vw, 32px);
+  --gutter: clamp(20px, 4vw, 64px);
+  --space: clamp(6rem, 11vw, 11rem);
   --bar: 76px;
   --ease: cubic-bezier(0.16, 0.76, 0.26, 1);
+  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
   --speed: 0.3s;
+  color-scheme: dark;
 }
 ::selection {
   color: var(--ink);
@@ -18,15 +24,18 @@
 html {
   scroll-behavior: smooth;
   scroll-padding-top: var(--bar);
+  background: var(--ink);
 }
 body {
-  color: var(--ink);
-  background: var(--paper);
+  color: var(--paper);
+  background: var(--ink);
   font:
-    500 1rem/1.5 var(--sans),
-    Arial,
+    450 1rem/1.5 var(--sans),
+    system-ui,
     sans-serif;
-  letter-spacing: -0.025em;
+  letter-spacing: -0.012em;
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
 }
 button,
 summary,
@@ -39,37 +48,67 @@ summary {
   touch-action: manipulation;
 }
 :focus-visible {
-  outline: 3px solid var(--accent);
+  outline: 2px solid var(--accent);
   outline-offset: 3px;
-  box-shadow: 0 0 0 7px var(--ink);
+  border-radius: 6px;
 }
 .skip {
   position: fixed;
   top: -150px;
   left: 1rem;
   padding: 1rem;
-  background: white;
-  z-index: 50;
+  background: var(--paper);
+  color: var(--ink);
+  z-index: 100;
 }
 .skip:focus {
   top: 1rem;
 }
-.masthead > a {
-  display: flex;
-  align-items: center;
-  min-height: 44px;
-}
 .gutter {
   padding-inline: var(--gutter);
 }
+/* One expressive italic per heading, as in the Moon Socials brand film. */
 em {
   font-family: var(--serif), Georgia, serif;
-  font-weight: 400;
   font-style: italic;
-  letter-spacing: -0.042em;
+  font-weight: 400;
+  letter-spacing: -0.02em;
 }
+.muted {
+  color: var(--muted);
+}
+
+/* Type */
+.label {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.16em;
+  line-height: 1.2;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+.label::before {
+  content: "";
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--accent);
+  flex: none;
+}
+.heading {
+  font-size: clamp(2.6rem, 6.4vw, 7.4rem);
+  font-weight: 560;
+  letter-spacing: -0.055em;
+  line-height: 0.92;
+  max-width: 15ch;
+  text-wrap: balance;
+}
+
+/* Actions */
 .action,
-.text-link,
 .circle,
 .menu-toggle {
   display: inline-flex;
@@ -79,100 +118,73 @@ em {
   transition:
     color var(--speed),
     background var(--speed),
-    border-color var(--speed);
+    border-color var(--speed),
+    translate 0.5s var(--ease);
 }
 .action {
+  gap: 0.9em;
+  padding: 0.9em 0.9em 0.9em 1.4em;
+  border-radius: 99px;
   background: var(--accent);
   color: var(--ink);
-  border-radius: 5rem;
-  gap: 1.4em;
-  font-size: clamp(15px, 1.15vw, 20px);
-  letter-spacing: -0.03em;
+  font-size: clamp(15px, 1.05vw, 18px);
   font-weight: 600;
-  padding: 1.04em 1.55em;
+  letter-spacing: -0.02em;
   white-space: nowrap;
 }
-.action svg,
-.circle svg,
-.text-link svg {
-  transition: transform var(--speed) var(--ease);
-}
 .action svg {
-  width: 1.25em;
-  height: 1.25em;
-  stroke-width: 2;
-}
-.action:hover,
-.circle:hover {
+  width: 2em;
+  height: 2em;
+  padding: 0.45em;
+  border-radius: 50%;
   background: var(--ink);
-  color: white;
-  border-color: var(--ink);
+  color: var(--accent);
+  stroke-width: 2;
+  transition:
+    transform 0.4s var(--ease),
+    background var(--speed),
+    color var(--speed);
 }
-.action:hover svg,
-.text-link:hover svg {
-  transform: translate(2px, -2px);
+.action:hover {
+  background: var(--paper);
 }
-.text-link {
-  font-size: clamp(15px, 1.12vw, 21px);
-  gap: 0.7em;
-  font-weight: 650;
-  position: relative;
-}
-.text-link::after {
-  content: "";
-  position: absolute;
-  inset: auto 0 6px;
-  height: 1px;
-  background: currentColor;
-  transform-origin: left;
-  transition: transform var(--speed);
-}
-.text-link:hover::after {
-  transform: scaleX(0.35);
+.action:hover svg {
+  transform: rotate(45deg);
 }
 .circle {
-  width: 46px;
-  height: 46px;
-  border: 1px solid currentColor;
+  width: 52px;
+  height: 52px;
+  border: 1px solid var(--line);
   border-radius: 50%;
 }
-.label,
-.scroll-link,
-.kicker {
-  font-size: clamp(11px, 0.84vw, 15px);
-  font-weight: 700;
-  letter-spacing: 0.115em;
-  text-transform: uppercase;
+.circle svg {
+  width: 20px;
+  transition: transform 0.4s var(--ease);
 }
-.label {
+.circle:hover {
+  background: var(--paper);
+  color: var(--ink);
+  border-color: var(--paper);
+}
+.tags {
   display: flex;
-  align-items: center;
-  gap: 12px;
-  line-height: 1.2;
+  flex-wrap: wrap;
+  gap: 8px;
 }
-.label:before {
-  content: "";
-  display: inline-block;
-  width: 9px;
-  height: 9px;
-  border-radius: 50%;
-  background: var(--accent);
-  box-shadow: 0 0 0 1px var(--ink);
+.tags li {
+  padding: 7px 13px;
+  border: 1px solid currentColor;
+  border-radius: 99px;
+  font-size: 13px;
+  font-weight: 500;
+  opacity: 0.8;
 }
-@keyframes enter {
-  from {
-    opacity: 0.25;
-    transform: translateY(18px);
-  }
-  to {
-    opacity: 1;
-    transform: none;
-  }
-}
+
+/* Blur-to-focus entrances. Content stays visible without script. */
+
 @media (max-width: 959px) {
   :root {
     --bar: 66px;
-    --gutter: 6vw;
   }
 }
 @media (prefers-reduced-motion: reduce) {
@@ -187,26 +199,5 @@ em {
 @media (scripting: none) {
   .js-only {
     display: none !important;
-  }
-  .masthead {
-    position: relative;
-    flex-wrap: wrap;
-    height: auto;
-    min-height: var(--bar);
-    background: var(--ink);
-    padding-block: 0.5rem;
-  }
-  .masthead .main-links {
-    display: flex;
-    position: static;
-    transform: none;
-    order: 3;
-    width: 100%;
-    gap: 0;
-    justify-content: space-between;
-    font-size: 13px;
-  }
-  .masthead .main-links a:before {
-    display: none;
   }
 }

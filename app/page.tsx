@@ -1,18 +1,7 @@
 import { headers } from "next/headers";
-import { site, socials, founder } from "@/lib/content";
+import { contact, site, socials, founder } from "@/lib/content";
 import Navigation from "@/components/navigation";
 import Hero from "@/components/hero";
-import {
-  About,
-  Portfolio,
-  Services,
-  Process,
-  Founder,
-  Social,
-  Footer,
-} from "@/components/editorial";
-import Contact from "@/components/contact";
-import { deliveryConfig } from "@/lib/config";
 
 export const metadata = {
   alternates: { canonical: "/" },
@@ -28,7 +17,6 @@ export const metadata = {
 
 export default async function Home() {
   const nonce = (await headers()).get("x-nonce") ?? undefined;
-  const { publicEmail, enabled } = deliveryConfig();
   const organization = {
     "@context": "https://schema.org",
     "@type": "Organization",
@@ -36,8 +24,14 @@ export default async function Home() {
     url: site.url,
     description: site.description,
     founder: { "@type": "Person", name: founder.name },
-    email: publicEmail,
-    sameAs: socials.map((s) => s.url),
+    email: contact.email,
+    telephone: contact.phone,
+    address: {
+      "@type": "PostalAddress",
+      addressLocality: "Mumbai",
+      addressCountry: "IN",
+    },
+    sameAs: socials.filter((s) => s.label === "Instagram").map((s) => s.url),
   };
   return (
     <>
@@ -47,15 +41,7 @@ export default async function Home() {
       <Navigation />
       <main id="main">
         <Hero />
-        <About />
-        <Portfolio />
-        <Services />
-        <Process />
-        <Founder />
-        <Social />
-        <Contact email={publicEmail} enabled={enabled} />
       </main>
-      <Footer email={publicEmail} />
       <script
         type="application/ld+json"
         nonce={nonce}

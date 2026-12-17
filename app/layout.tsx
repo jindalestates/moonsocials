@@ -1,14 +1,13 @@
 import localFont from "next/font/local";
 import { connection } from "next/server";
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import { site } from "@/lib/content";
 import "./globals.css";
-import "./cover.css";
-import "./editorial.css";
+import "./site.css";
 
 const sans = localFont({
-  src: "../node_modules/@fontsource-variable/dm-sans/files/dm-sans-latin-wght-normal.woff2",
-  weight: "100 1000",
+  src: "../node_modules/@fontsource-variable/geist/files/geist-latin-wght-normal.woff2",
+  weight: "100 900",
   variable: "--sans",
   display: "swap",
 });
@@ -24,6 +23,11 @@ export const metadata: Metadata = {
   metadataBase: new URL(site.url),
   title: { default: site.title, template: "%s — Moon Socials" },
   description: site.description,
+};
+
+export const viewport: Viewport = {
+  themeColor: "#07051f",
+  colorScheme: "dark",
 };
 
 export default async function Layout({
