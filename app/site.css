@@ -56,7 +56,7 @@
   padding: 5px;
   border: 1px solid var(--line);
   border-radius: 99px;
-  background: rgba(7, 5, 31, 0.35);
+  background: rgba(5, 6, 8, 0.72);
   backdrop-filter: blur(12px);
 }
 .main-links a {
@@ -162,209 +162,84 @@ dialog::backdrop {
   animation: dialog-in 0.5s var(--ease-out);
 }
 
-/* Hero scene: MOON · moon · SOCIALS, the moon resting in a mountain valley */
+/* Galaxy and interactive moon */
 .scene {
-  --moon: min(58svh, 36vw);
-  --cy: 40%;
-  --gap: clamp(16px, 2.2vw, 40px);
-  --word: min(calc(50vw - var(--moon) / 2 - var(--gutter) - var(--gap)), 560px);
   position: relative;
   z-index: 2;
   height: 100svh;
   min-height: 0;
-  overflow: hidden;
-  perspective: 1100px;
+  overflow: clip;
   touch-action: pan-y;
-  background: var(--ink);
   isolation: isolate;
 }
-.scene-bg {
+
+/* Positions the moon and carries the cursor effect; decorative, so it
+   never takes clicks itself. */
+.moon-float {
   position: absolute;
-  inset: 0;
-  z-index: 0;
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-  object-position: center bottom;
+  z-index: 2;
+  --diameter: max(110svh, hypot(88svh, 40vw));
+  right: min(0px, 72vw - var(--diameter) / 2);
+  top: max(7svh, var(--bar));
+  translate: 50% 0;
+  width: var(--diameter);
+  aspect-ratio: 1;
   pointer-events: none;
 }
-
-.moon-tilt {
-  position: absolute;
-  left: 50%;
-  top: var(--cy);
-  z-index: 2;
-  width: var(--moon);
-  height: var(--moon);
-  margin: calc(var(--moon) / -2) 0 0 calc(var(--moon) / -2);
-  border-radius: 50%;
-  transform-style: preserve-3d;
-  transform: translate3d(0, calc(var(--fly, 0) * -6vh), calc(var(--fly, 0) * 220px));
-  touch-action: pan-y;
-  animation: moon-rise 2s var(--ease-out) 0.9s both;
-}
-@keyframes moon-rise {
-  from {
-    opacity: 0;
-    translate: 0 22%;
-  }
-}
 .moon-host {
-  position: absolute;
-  inset: 0;
-  border: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+  pointer-events: auto;
   padding: 0;
-  background: transparent;
+  border: 0;
   border-radius: 50%;
-  cursor: default;
-  touch-action: pan-y;
+  background:
+    radial-gradient(circle at 35% 30%, transparent 30%, #100a0899 65%, #080605 78%),
+    url("/bg/moon-atlas.webp") center / 300% 150% repeat-x;
+  cursor: grab;
+  touch-action: pan-y pinch-zoom;
   user-select: none;
   -webkit-tap-highlight-color: transparent;
 }
+.moon-host:active {
+  cursor: grabbing;
+}
 .moon-host:focus-visible {
-  outline: 2px solid #fff;
   outline-offset: 6px;
 }
 .moon-host canvas {
   display: block;
   width: 100%;
   height: 100%;
-  clip-path: circle(50% at 50% 50%);
-}
-.moon-tilt[data-fallback] .moon-host {
   border-radius: 50%;
-  background: radial-gradient(circle at 38% 34%, #f3efe4, #cfc9bd 55%, #8c87b3 100%);
 }
-@keyframes ridge-in {
-  from {
-    translate: 0 18%;
-  }
+.moon-host:has(canvas) {
+  background: transparent;
 }
-
-.word {
-  position: absolute;
-  top: var(--cy);
-  z-index: 4;
+body:has(.scene) .masthead :is(.header-action, .menu-toggle) {
+  background: #11100f;
   color: var(--paper);
-  pointer-events: none;
-  opacity: clamp(0, calc(1 - var(--fly, 0) * 1.6), 1);
 }
-.word svg {
-  display: block;
-  height: auto;
-}
-.word-moon svg {
-  width: calc(var(--word) * 0.728);
-}
-.word-socials svg {
-  width: var(--word);
-}
-/* Words sit behind the mountain ridge: the layer is masked to the sky
-   (traced from the photo), so anything below the peaks is hidden. */
-.words-layer {
-  position: absolute;
-  inset: 0;
-  z-index: 3;
-  pointer-events: none;
-  -webkit-mask-image: url("/bg/ridge-mask.png");
-  mask-image: url("/bg/ridge-mask.png");
-  -webkit-mask-size: cover;
-  mask-size: cover;
-  -webkit-mask-position: center bottom;
-  mask-position: center bottom;
-  -webkit-mask-repeat: no-repeat;
-  mask-repeat: no-repeat;
-}
-.word-moon {
-  top: var(--cy);
-  right: calc(50% + var(--moon) / 2 + var(--gap));
-  transform: translate3d(calc(var(--fly, 0) * -22vw), -50%, calc(var(--fly, 0) * 650px));
-  animation: rise-up 2.2s cubic-bezier(0.16, 1, 0.3, 1) 0.4s both;
-  will-change: translate, transform;
-}
-.word-socials {
-  top: calc(var(--cy) - 4vh);
-  left: calc(50% + var(--moon) / 2 + var(--gap));
-  transform: translate3d(calc(var(--fly, 0) * 22vw), -50%, calc(var(--fly, 0) * 650px));
-  animation: rise-up 2.2s cubic-bezier(0.16, 1, 0.3, 1) 0.7s both;
-  will-change: translate, transform;
-}
-@keyframes rise-up {
-  from {
-    translate: 0 42vh;
-    opacity: 0;
-  }
-  to {
-    translate: 0 0;
-    opacity: 1;
-  }
+body:has(.scene) .header-action svg {
+  background: var(--paper);
+  color: var(--ink);
 }
 
-/* Film grain */
-.grain {
-  position: absolute;
-  inset: -50%;
-  z-index: 6;
-  pointer-events: none;
-  opacity: 0.07;
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
-  animation: grain 0.8s steps(4) infinite;
-}
-@keyframes grain {
-  25% { transform: translate(-3%, 2%); }
-  50% { transform: translate(2%, -3%); }
-  75% { transform: translate(-1%, 3%); }
-}
-.hud {
-  position: absolute;
-  inset: auto 0 0;
-  z-index: 5;
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
-  align-items: end;
-  gap: 20px;
-  padding-bottom: clamp(20px, 4vh, 44px);
-  opacity: var(--hud, 1);
-  pointer-events: none;
-}
-.hud :is(button, a) {
-  pointer-events: auto;
-}
-.tagline {
-  max-width: 24ch;
-  margin-top: 10px;
-  font-size: clamp(18px, 1.7vw, 28px);
-  font-weight: 500;
-  letter-spacing: -0.03em;
-  line-height: 1.15;
-}
-@keyframes cue {
-  0% {
-    transform: scaleY(0);
-  }
-  55% {
-    transform: scaleY(1);
-    opacity: 1;
-  }
-  100% {
-    transform: scaleY(1);
-    opacity: 0;
-  }
+/* Keep the moving sky visible beneath long-form copy and contact links. */
+main:not(:has(.scene)) {
+  background: rgb(5 6 8 / 74%);
+  --muted: #d2d3dd;
 }
 
-/* Contact: revealed by an expanding circle */
+
 .cta {
   position: relative;
   z-index: 5;
   display: grid;
   align-items: center;
   min-height: 100svh;
-  background: var(--accent);
-  color: var(--ink);
-  --muted: rgba(7, 5, 31, 0.6);
-}
-.cta .label::before {
-  background: var(--ink);
+
 }
 .cta-inner {
   display: grid;
@@ -378,10 +253,10 @@ dialog::backdrop {
   line-height: 0.86;
 }
 .cta-title em {
-  color: var(--night);
+  color: var(--accent);
 }
 .cta-links {
-  border-top: 1px solid rgba(7, 5, 31, 0.2);
+  border-top: 1px solid var(--line);
 }
 .cta-links a {
   display: grid;
@@ -389,7 +264,7 @@ dialog::backdrop {
   align-items: center;
   gap: 16px;
   padding: clamp(12px, 2vh, 20px) 0;
-  border-bottom: 1px solid rgba(7, 5, 31, 0.2);
+  border-bottom: 1px solid var(--line);
   font-size: clamp(1.15rem, 2.4vw, 2.4rem);
   font-weight: 520;
   letter-spacing: -0.035em;
@@ -424,59 +299,13 @@ dialog::backdrop {
 }
 .cta-foot .moon-mark {
   height: 18px;
-  color: var(--ink);
+  color: var(--paper);
 }
 .cta-foot a:hover {
-  color: var(--ink);
-}
-.cta :focus-visible {
-  outline-color: var(--ink);
+  color: var(--paper);
 }
 
-/* Portrait: MOON above the moon, SOCIALS below */
 @media (max-aspect-ratio: 4/5) {
-  .scene {
-    --moon: min(78vw, 38svh);
-    --cy: 43%;
-    --word: min(82vw, 440px);
-  }
-  .word-moon,
-  .word-socials {
-    left: 50%;
-    right: auto;
-  }
-  /* Phone shapes vary too much for the traced ridge; keep the words whole. */
-  .words-layer {
-    -webkit-mask-image: none;
-    mask-image: none;
-  }
-  /* MOON sits just above the moon, SOCIALS just below it. */
-  .word-moon {
-    top: calc(var(--cy) - var(--moon) / 2 - 22px);
-    bottom: auto;
-    transform: translate3d(-50%, -100%, 0);
-  }
-  .word-moon svg {
-    width: calc(var(--word) * 0.6);
-  }
-  .word-socials {
-    top: calc(var(--cy) + var(--moon) / 2 + 22px);
-    transform: translate3d(-50%, calc(var(--fly, 0) * 14vh), calc(var(--fly, 0) * 650px));
-  }
-  /* Tagline: centred, larger, on a soft fade so it reads over the water. */
-  .hud {
-    grid-template-columns: minmax(0, 1fr);
-    justify-items: center;
-    padding-top: 72px;
-    padding-bottom: calc(clamp(22px, 4vh, 40px) + env(safe-area-inset-bottom, 0px));
-    background: linear-gradient(to top, rgba(0, 0, 0, 0.72), rgba(0, 0, 0, 0.38) 55%, transparent);
-  }
-  .hud .tagline {
-    justify-content: center;
-    font-size: clamp(17px, 4.9vw, 24px);
-    text-shadow: 0 1px 12px rgba(0, 0, 0, 0.6);
-  }
-
   .cta-links a {
     grid-template-columns: minmax(0, 1fr) auto;
   }
@@ -491,47 +320,9 @@ dialog::backdrop {
   cursor: default;
 }
 
-/* Tagline: one row, with the changing word (React Bits RotatingText) on a
-   highlight block. Selectors are doubled to beat the component's own layout. */
-.hud .tagline {
-  grid-column: 1 / -1;
-  display: flex;
-  align-items: center;
-  gap: 0.28em;
-  max-width: none;
-  white-space: nowrap;
-  line-height: 1.25;
-  font-size: clamp(15px, 4.4vw, 28px);
-}
-.tagline .tagline-word.text-rotate-highlight {
-  display: inline-flex;
-  padding: 0 0.3em;
-  border-radius: 0.2em;
-}
-.tagline .tagline-word .text-rotate {
-  flex-wrap: nowrap;
-}
-
-/* One plain line saying what Moon Socials does. */
-.hud .tagline-sub {
-  grid-column: 1 / -1;
-  max-width: 46ch;
-  margin-top: -8px;
-  font-size: clamp(13px, 1.05vw, 16px);
-  line-height: 1.45;
-  color: rgba(243, 241, 234, 0.72);
-}
-@media (max-aspect-ratio: 4/5) {
-  .hud .tagline-sub {
-    text-align: center;
-    max-width: 40ch;
-    text-wrap: balance;
-    text-shadow: 0 1px 10px rgba(0, 0, 0, 0.6);
-  }
-}
-
-/* Home already shows the big MOON / SOCIALS wordmark, so the small header
-   logo is hidden there to avoid naming the brand twice. */
 body:has(.scene) .masthead > a {
-  visibility: hidden;
+  display: none;
+}
+body:has(.scene) .masthead {
+  justify-content: flex-end;
 }

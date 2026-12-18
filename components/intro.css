@@ -1,0 +1,111 @@
+/*
+ * Intro overlay. Every moving part is driven from one rAF loop in intro.tsx
+ * and only `transform` / `opacity` change per frame. No CSS keyframes here.
+ */
+.intro {
+  display: none;
+}
+html[data-intro],
+html[data-intro] body {
+  overflow: hidden;
+  overscroll-behavior: none;
+}
+html[data-intro] body {
+  background: black;
+}
+html[data-intro] .intro {
+  position: fixed;
+  inset: 0;
+  z-index: 200;
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  touch-action: none;
+  pointer-events: none;
+}
+/* The intro draws its own moon; the homepage one fades in at the hand-off. */
+html[data-intro] .moon-host {
+  opacity: 0;
+}
+
+.intro-black,
+.intro-vignette,
+.intro-stars,
+.intro-moon {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.intro-black {
+  background: #000;
+}
+.intro-moon {
+  opacity: 0;
+}
+.intro-vignette {
+  background: radial-gradient(ellipse at center, transparent 30%, rgb(0 0 0 / 55%) 72%, rgb(0 0 0 / 85%));
+}
+
+.intro-logo {
+  position: relative;
+  width: min(66vw, 82svh, 740px);
+  aspect-ratio: 900 / 102;
+  opacity: 0;
+  color: #c2b6aa;
+}
+.intro-metal,
+.intro-shine-copy {
+  display: flex;
+  justify-content: space-between;
+}
+.intro-metal {
+  position: absolute;
+  inset: 0;
+  mask-image: linear-gradient(175deg, #000 6%, #0009 46%, #000 66%, #000b);
+}
+.intro-logo svg {
+  width: auto;
+  height: 100%;
+  flex: none;
+}
+/* The shine: a soft window that slides across a bright copy of the logo. */
+.intro-shine {
+  position: absolute;
+  top: -20%;
+  left: 0;
+  width: 34%;
+  height: 140%;
+  overflow: hidden;
+  mask-image: linear-gradient(105deg, transparent 18%, #0006 38%, #000 50%, #0006 62%, transparent 82%);
+  transform: translate3d(-100%, 0, 0);
+}
+.intro-shine-copy {
+  position: absolute;
+  top: calc(20% / 1.4);
+  left: 0;
+  width: calc(100% / 0.34);
+  height: calc(100% / 1.4);
+  color: #fffaf0;
+}
+
+/* Promote the moving layers only for the length of the intro. */
+html[data-intro] :is(.intro-logo, .intro-shine, .intro-shine-copy, .intro-moon, .intro-stars, .intro-black, .intro-vignette) {
+  will-change: transform, opacity;
+}
+
+@media (max-width: 640px) {
+  .intro-logo { width: 82vw; }
+}
+@media (prefers-reduced-motion: reduce) {
+  html[data-intro] .intro { display: none; }
+}
+
+/* Reduced motion: skip the intro and simply fade the homepage in. */
+/* Opacity only, so it is kept even under the global reduced-motion reset. */
+html[data-intro-fade] body {
+  animation: intro-fade 0.45s ease-out both !important;
+}
+@keyframes intro-fade {
+  from { opacity: 0; }
+}

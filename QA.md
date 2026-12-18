@@ -2,7 +2,7 @@
 
 ## What changed
 
-Visitors now meet the studio through a large interactive moon. A hover or tap reveals Social Media Marketing, with imagery that opens out like a set of photo prints. The next action leads straight to the service details. All six services, the agency’s approach, the founder and the enquiry form live on one page. The current cover pairs a silver moon and a monochrome mountain lake with a `#D4FF3A` orbit. The same lime appears on the buttons, section headings, focus states and founder panel. The page avoids third-party embeds and video downloads. Once the approved inbox and sender are connected, the enquiry form will route project briefs to the agency.
+The cover shows a draggable moon over a monochrome mountain lake with warm ivory controls. Check that hovering leaves the surface still and that arrow keys rotate the focused moon.
 
 ## Verification
 

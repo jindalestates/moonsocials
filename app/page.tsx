@@ -2,6 +2,8 @@ import { headers } from "next/headers";
 import { contact, site, socials, founder } from "@/lib/content";
 import Navigation from "@/components/navigation";
 import Hero from "@/components/hero";
+import Intro from "@/components/intro";
+import { preload } from "react-dom";
 
 export const metadata = {
   alternates: { canonical: "/" },
@@ -16,6 +18,8 @@ export const metadata = {
 };
 
 export default async function Home() {
+  preload("/bg/sky.webp", { as: "image", fetchPriority: "high" });
+  preload("/bg/moon-atlas.webp", { as: "image", fetchPriority: "high" });
   const nonce = (await headers()).get("x-nonce") ?? undefined;
   const organization = {
     "@context": "https://schema.org",
@@ -35,6 +39,7 @@ export default async function Home() {
   };
   return (
     <>
+      <Intro />
       <a className="skip" href="#main">
         Skip to content
       </a>

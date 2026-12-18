@@ -62,12 +62,9 @@ export default function Navigation() {
         <Wordmark />
         <span className="sr-only"> home</span>
       </Link>
-      <nav aria-label="Main" className="main-links">
-        {items}
-      </nav>
       <div className="flex items-center gap-3">
         <Action href={"mailto:" + contact.email} className="header-action">
-          Start a project
+          Let’s Collaborate
         </Action>
         <button
           type="button"

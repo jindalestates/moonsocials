@@ -6,7 +6,7 @@
   --paper: #f3f1ea;
   --muted: #9894bd;
   --muted-light: #5e5b70;
-  --accent: #d4ff3a;
+  --accent: #ede4da;
   --line: rgba(243, 241, 234, 0.14);
   --radius: clamp(20px, 2vw, 32px);
   --gutter: clamp(20px, 4vw, 64px);
@@ -24,11 +24,11 @@
 html {
   scroll-behavior: smooth;
   scroll-padding-top: var(--bar);
-  background: var(--ink);
+  background: #050608;
 }
 body {
+  isolation: isolate;
   color: var(--paper);
-  background: var(--ink);
   font:
     450 1rem/1.5 var(--sans),
     system-ui,
