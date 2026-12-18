@@ -173,6 +173,65 @@ dialog::backdrop {
   isolation: isolate;
 }
 
+/* Headline on the left, over the galaxy. */
+.hero-line {
+  position: absolute;
+  z-index: 3;
+  left: var(--gutter);
+  top: 50%;
+  translate: 0 -46%;
+  max-width: min(46vw, 15ch);
+  margin: 0;
+  color: var(--paper);
+  pointer-events: none;
+  text-shadow: 0 2px 30px rgb(5 6 8 / 55%);
+}
+.hero-line-bold {
+  display: block;
+  font-size: clamp(2.4rem, 5.6vw, 6.6rem);
+  font-weight: 800;
+  line-height: 0.92;
+  letter-spacing: -0.035em;
+  text-transform: uppercase;
+}
+.hero-line-serif {
+  position: relative;
+  display: block;
+  width: max-content;
+  max-width: none;
+  margin-block: 0.06em 0.02em;
+  font-family: var(--serif), Georgia, serif;
+  font-size: clamp(2.6rem, 6.2vw, 7.2rem);
+  font-weight: 400;
+  line-height: 1;
+  letter-spacing: -0.01em;
+  white-space: nowrap;
+}
+.hero-line-serif::after {
+  content: "";
+  position: absolute;
+  left: 0.02em;
+  right: 0.04em;
+  bottom: 0.1em;
+  height: 0.09em;
+  background: #d4ff3a;
+  z-index: -1;
+}
+@media (max-width: 720px) {
+  .hero-line {
+    top: auto;
+    bottom: 9svh;
+    translate: none;
+    max-width: 80vw;
+  }
+  .hero-line-bold {
+    font-size: clamp(2rem, 11vw, 3.4rem);
+  }
+  .hero-line-serif {
+    font-size: clamp(2.2rem, 12vw, 3.7rem);
+  }
+}
+
 /* Positions the moon and carries the cursor effect; decorative, so it
    never takes clicks itself. */
 .moon-float {

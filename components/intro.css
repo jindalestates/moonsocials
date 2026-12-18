@@ -23,9 +23,12 @@ html[data-intro] .intro {
   touch-action: none;
   pointer-events: none;
 }
-/* The intro draws its own moon; the homepage one fades in at the hand-off. */
+/* The intro draws its own moon; the homepage one fades in at the hand-off.
+   A near-zero opacity (not 0) keeps its layer alive, so showing it later
+   doesn't have to build a new one mid-animation. */
 html[data-intro] .moon-host {
-  opacity: 0;
+  opacity: 0.001;
+  will-change: opacity;
 }
 
 .intro-black,

@@ -12,8 +12,8 @@ const REVEAL = 1.5;
 const FLIGHT = 3.1;
 /** Cross-fade from the intro moon to the identical homepage moon. */
 const HANDOFF = 0.35;
-/** How long to hold on the logo for slow assets before going straight home. */
-const MAX_HOLD = 4;
+/** How long to wait for slow assets before going straight home. */
+const MAX_WAIT = 6;
 /** Fallback fade when the intro can't run (for example without WebGL). */
 const BAIL = 0.45;
 
@@ -106,6 +106,7 @@ export default function Intro() {
     let logoWidth = 0;
     let shineWidth = 0;
     let revealStart = 0;
+    let waitStart = 0;
     let readyAt = 0;
     let phase: "wait" | "reveal" | "hold" | "flight" | "handoff" | "bail" = "wait";
     let phaseStart = 0;
@@ -122,8 +123,16 @@ export default function Intro() {
       headerParts.forEach((part) => part.style.removeProperty("transform"));
       hero!.style.removeProperty("opacity");
       sky!.style.removeProperty("transition");
-      flight?.dispose();
+      // Free the intro's GPU context once the browser is idle, so the clean-up
+      // never lands on a visible frame.
+      const spent = flight;
       flight = null;
+      spent?.clearSky();
+      if (spent) {
+        const free = () => spent.dispose();
+        if ("requestIdleCallback" in window) requestIdleCallback(free, { timeout: 2000 });
+        else setTimeout(free, 300);
+      }
       delete root.dataset.intro;
     }
 
@@ -177,8 +186,17 @@ export default function Intro() {
       const t = (now - phaseStart) / 1000;
 
       if (phase === "wait") {
-        // Nothing moves until the fonts are in and a frame has been painted.
-        if (!fontsReady) return;
+        // Nothing moves until the fonts, galaxy and moon texture are decoded,
+        // both shaders are compiled and their first frames have drawn. The
+        // heavy GPU work happens here, on black, never mid-animation.
+        waitStart ||= now;
+        if (!fontsReady || !ready || now <= readyAt) {
+          if (failed || (now - waitStart) / 1000 > MAX_WAIT) {
+            phase = "bail";
+            phaseStart = now;
+          }
+          return;
+        }
         measure();
         phase = "reveal";
         revealStart = now;
@@ -187,6 +205,9 @@ export default function Intro() {
 
       if (phase === "reveal" || phase === "hold") {
         const r = (now - revealStart) / 1000;
+        // Keep the flight's first frame drawing, so the zoom starts on a
+        // pipeline that is already running.
+        flight!.render(0, 0, heroMoon!.getLongitude(), dt, 0);
         const arrive = easeOut(clamp(r / 1.42));
         setLogo(0, 0.945 + 0.055 * arrive, arrive);
         setShine(sineInOut(clamp((r - 0.45) / 1.0)));
@@ -199,7 +220,7 @@ export default function Intro() {
         }
         if (phase === "reveal") {
           phase = "hold";
-        } else if (failed || r - REVEAL > MAX_HOLD) {
+        } else if (failed) {
           phase = "bail";
           phaseStart = now;
         }
@@ -211,13 +232,13 @@ export default function Intro() {
         const u = progressAt(s);
         const speed = speedAt(s) / SPEED_PEAK;
         longitude = heroMoon!.getLongitude() + spinRate * t;
-        flight!.render(u, speed, longitude, dt);
+        flight!.render(u, speed, longitude, dt, s);
         // The camera drifts right and flies past the logo.
         const drift = smooth(0, 0.22, u);
         setLogo(-0.06 * logoWidth * drift, 1 + 0.9 * smooth(0.06, 0.3, u) ** 2, 1 - smooth(0.08, 0.28, u));
         black.style.opacity = (1 - smooth(0.1, 0.4, u)).toFixed(3);
         vignette.style.opacity = (1 - smooth(0.3, 0.8, u)).toFixed(3);
-        moonCanvas.style.opacity = smooth(0.02, 0.14, u).toFixed(3);
+        moonCanvas.style.opacity = smooth(0.12, 0.28, u).toFixed(3);
         revealHeader(t - (FLIGHT - 0.6));
         if (s >= 1) {
           phase = "handoff";
@@ -230,9 +251,10 @@ export default function Intro() {
         // Both moons share the final pose and rotation, so this is seamless.
         const c = sineInOut(clamp(t / HANDOFF));
         longitude += spinRate * dt;
-        flight!.render(1, 0, longitude, dt);
+        flight!.render(1, 0, longitude, dt, 1);
         heroMoon!.setLongitude(longitude);
-        hero!.style.opacity = c.toFixed(3);
+        // Fade only the top canvas so the sky never shows through the disc.
+        hero!.style.opacity = "1";
         moonCanvas.style.opacity = (1 - c).toFixed(3);
         revealHeader(FLIGHT + t - (FLIGHT - 0.6));
         if (t >= HANDOFF) finish();

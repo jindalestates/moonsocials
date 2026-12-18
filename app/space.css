@@ -11,6 +11,7 @@
 .space-depth {
   position: absolute;
   inset: -9px;
+  opacity: 0.55;
   transition: transform 850ms cubic-bezier(.22, .61, .36, 1);
 }
 
@@ -59,7 +60,7 @@
   animation: space-twinkle ease-in-out infinite;
 }
 
-.space-tile i {
+.space-tile i, .moon-orbit li::after {
   width: 2px;
   border-radius: 50%;
   background: #edf7ff;

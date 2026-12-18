@@ -50,9 +50,11 @@ const LAYERS: Layer[] = [
 const STAR_RADIUS = 12;
 
 export type Flight = {
-  /** Draw the frame for path progress `u` (0–1) at normalised speed (0–1). */
-  render(u: number, speed: number, longitude: number, dt: number): void;
+  /** Path distance and elapsed flight time are independently normalised to 0–1. */
+  render(u: number, speed: number, longitude: number, dt: number, elapsed: number): void;
   resize(): void;
+  /** Hand the galaxy layer back to the homepage. */
+  clearSky(): void;
   dispose(): void;
 };
 
@@ -108,13 +110,17 @@ export async function createFlight(options: {
 
   const position = new T.Vector3();
   const star = new T.Vector3();
-  const forward = new T.Vector3();
+  // The orbit tracks the moon. Distant stars see only the forward flight,
+  // never the return yaw or the framing shift used to land the moon.
+  const starCamera = new T.PerspectiveCamera(START_FOV, 1, 0.05, 100);
+  const travel = new T.Vector3();
   let width = 1;
   let height = 1;
   let starRatio = 1;
   let finalFov = homeFov;
   let shiftX = 0;
   let shiftY = 0;
+  let heroRadius = 1;
 
   function resize() {
     width = window.innerWidth;
@@ -126,8 +132,11 @@ export async function createFlight(options: {
     starCanvas.height = Math.round(height * starRatio);
     context!.setTransform(starRatio, 0, 0, starRatio, 0, 0);
     camera.aspect = width / height;
+    starCamera.aspect = camera.aspect;
+    starCamera.updateProjectionMatrix();
     // Match the hero's focal length so the last frame is the hero frame.
     const box = hero.getBoundingClientRect();
+    heroRadius = box.width / 2;
     const focal = box.width / 2 / Math.tan(T.MathUtils.degToRad(homeFov / 2));
     finalFov = T.MathUtils.radToDeg(2 * Math.atan(height / 2 / focal));
     shiftX = box.left + box.width / 2 - width / 2;
@@ -135,8 +144,7 @@ export async function createFlight(options: {
     layers.forEach((layer) => layer.previous.fill(NaN));
   }
 
-  /** Camera pose for path progress u; position, target and FOV share u. */
-  function pose(u: number) {
+  function pose(u: number, elapsed: number) {
     path.getPointAt(u, position);
     camera.position.copy(position);
     camera.up.set(0, 1, 0);
@@ -146,10 +154,16 @@ export async function createFlight(options: {
     const roll = BANK * Math.sin(Math.PI * bankPhase) ** 2;
     camera.rotateZ(T.MathUtils.degToRad(roll));
     camera.fov = T.MathUtils.lerp(START_FOV, finalFov, smooth(0.15, 1, u));
-    // Keep the moon centred, then glide it onto the hero position.
-    const landing = smooth(0.7, 1, u);
-    camera.setViewOffset(width, height, -shiftX * landing, -shiftY * landing, width, height);
-    return roll;
+    // Pan on the flight clock so peak orbital speed can't rush the framing.
+    const landing = smooth(0.28, 1, elapsed);
+    let x = shiftX * landing;
+    if (shiftX > width / 2) {
+      // On tall screens only move beyond the edge as the visible disc grows.
+      const focal = height / (2 * Math.tan(T.MathUtils.degToRad(camera.fov / 2)));
+      const radius = focal / Math.sqrt(position.lengthSq() - 1);
+      x = width / 2 * landing + (shiftX - width / 2) * (radius / heroRadius);
+    }
+    camera.setViewOffset(width, height, -x, -shiftY * landing, width, height);
   }
 
   function drawStars(u: number, speed: number, dt: number) {
@@ -158,10 +172,12 @@ export async function createFlight(options: {
     const visible = smooth(0, 0.12, u) * (1 - smooth(0.82, 0.98, u));
     if (visible <= 0) return;
     // Streak length: how far a star travels during a short virtual shutter.
-    const shutter = (1 / 60) * (1 + 5 * speed * speed);
+    const shutter = (1 + 1.5 * speed * speed) / 60;
+    // Move continuously left and down into the Ember sky's drift. The small
+    // forward component spreads the nearer stars during the approach.
+    travel.set(8 * u, 6 * u, -5 * u);
     ctx.lineCap = "round";
     ctx.strokeStyle = "#edf7ff";
-    ctx.fillStyle = "#edf7ff";
     for (const layer of layers) {
       const { directions, previous, parallax } = layer;
       ctx.globalAlpha = layer.alpha * visible;
@@ -172,8 +188,8 @@ export async function createFlight(options: {
         star
           .set(directions[i * 3], directions[i * 3 + 1], directions[i * 3 + 2])
           .multiplyScalar(STAR_RADIUS)
-          .addScaledVector(position, 1 - parallax)
-          .project(camera);
+          .addScaledVector(travel, -parallax)
+          .project(starCamera);
         const px = previous[i * 2];
         const py = previous[i * 2 + 1];
         if (star.z > 1 || star.z < -1 || Math.abs(star.x) > 1.1 || Math.abs(star.y) > 1.1) {
@@ -190,45 +206,30 @@ export async function createFlight(options: {
           const scale = Math.min(shutter / dt, 6);
           tx = x - (x - px) * scale;
           ty = y - (y - py) * scale;
-          const length = Math.hypot(x - tx, y - ty);
-          if (length > 160) {
-            tx = x - ((x - tx) / length) * 160;
-            ty = y - ((y - ty) / length) * 160;
-          }
         }
-        if (Math.abs(x - tx) + Math.abs(y - ty) < 1) {
-          ctx.rect(x - layer.width / 2, y - layer.width / 2, layer.width, layer.width);
-        } else {
-          ctx.moveTo(tx, ty);
-          ctx.lineTo(x, y);
-        }
+        // Keep the same round cap as the trail shrinks to a point.
+        ctx.moveTo(tx, ty);
+        ctx.lineTo(x, y);
       }
       ctx.stroke();
-      ctx.fill();
     }
     ctx.globalAlpha = 1;
   }
 
-  function moveSky(roll: number, u: number) {
-    // The galaxy is the farthest layer: it drifts a little with the camera's
-    // heading and banks with it. Rotating about the bottom-left corner keeps
-    // the existing overscan covering every edge.
-    forward.copy(position).multiplyScalar(-1).normalize();
-    const yaw = Math.atan2(forward.x, -forward.z);
-    const pitch = Math.asin(T.MathUtils.clamp(forward.y, -1, 1));
-    const focal = height / 2 / Math.tan(T.MathUtils.degToRad(camera.fov / 2));
-    const settle = 1 - smooth(0.85, 1, u);
-    const x = T.MathUtils.clamp(-yaw * focal * 0.12, -60, 60) * settle;
-    const y = T.MathUtils.clamp(pitch * focal * 0.05, -8, 8) * settle;
-    sky.style.transform = `translate3d(${x.toFixed(2)}px,${y.toFixed(2)}px,0) rotate(${(roll * 0.8).toFixed(3)}deg)`;
+  function moveSky(u: number) {
+    // Progress already eases to zero velocity. Approach the resting transform
+    // from one side and let the underlying 80-second descent run continuously.
+    const remaining = 1 - u;
+    const x = Math.min(width * 0.055, 64) * remaining;
+    sky.style.transform = `translate3d(${x}px, 0, 0)`;
   }
 
-  function render(u: number, speed: number, longitude: number, dt: number) {
-    const roll = pose(u);
+  function render(u: number, speed: number, longitude: number, dt: number, elapsed: number) {
+    pose(u, elapsed);
     body.mesh.rotation.y = longitude;
     renderer.render(scene, camera);
     drawStars(u, speed, dt);
-    moveSky(roll, u);
+    moveSky(u);
   }
 
   resize();
@@ -236,15 +237,18 @@ export async function createFlight(options: {
   // the zoom never starts while the GPU is still busy.
   renderer.initTexture(map);
   renderer.compile(scene, camera);
-  render(0, 0, 0, 0);
-  sky.style.transformOrigin = "0 100%";
+  render(0, 0, 0, 0, 0);
+
+  function clearSky() {
+    sky.style.removeProperty("transform");
+  }
 
   return {
+    clearSky,
     render,
     resize,
     dispose() {
-      sky.style.removeProperty("transform");
-      sky.style.removeProperty("transform-origin");
+      // The homepage may already own the pointer parallax by idle cleanup.
       body.mesh.geometry.dispose();
       material.dispose();
       map.dispose();
