@@ -47,9 +47,19 @@
   }
 }
 
+/* Dim the moving nebula beneath the stars during the lunar descent. */
+.space-track::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: #05070b;
+  opacity: calc(var(--eclipse, 0) * 0.94);
+}
+
 .space-tile {
   position: relative;
   height: 50%;
+  opacity: calc(1 - var(--eclipse, 0) * 0.55);
 }
 
 /* Most stars, painted once (see space-background.tsx). */
@@ -102,7 +112,7 @@
   }
 }
 
-.space-sky.is-paused :is(.space-track, .space-tile i, .space-tile b) {
+.space-sky:is(.is-paused, [data-reels]) :is(.space-track, .space-tile i, .space-tile b) {
   animation-play-state: paused;
 }
 

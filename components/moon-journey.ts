@@ -18,13 +18,15 @@ function reveal(chapter: HTMLElement, light: number) {
 /** One scroll position drives the moon, chapter reveals and reel transitions. */
 export function createMoonJourney(moon: HTMLElement) {
   const scene = moon.parentElement!;
+  const sky = document.querySelector<HTMLElement>(".space-sky");
   const headline = scene.querySelector<HTMLElement>(".hero-line")!;
   const orbit = moon.querySelector<HTMLElement>(".moon-orbit")!;
   const about = document.getElementById("about")!;
   const services = document.getElementById("services")!;
   const work = document.getElementById("work")!;
-  const reels = Array.from(work.querySelectorAll("article"));
-  const videos = reels.map((reel) => reel.querySelector("video")!);
+  const reels = Array.from(work.querySelectorAll<HTMLElement>(".reel-stop"));
+  const phone = work.querySelector<HTMLElement>(".reel-phone")!;
+  const feed = phone.querySelector<HTMLElement>(".reel-feed")!;
   const controls = moonControls.get(moon.querySelector<HTMLButtonElement>(".moon-host")!)!;
   const reduced = matchMedia("(prefers-reduced-motion: reduce)");
   let position = 0;
@@ -38,21 +40,12 @@ export function createMoonJourney(moon: HTMLElement) {
     const styles = getComputedStyle(services);
     const stacked = styles.getPropertyValue("--stack-about").trim() === "1";
     const horizon = styles.getPropertyValue("--horizon").trim() === "1";
-    const rim = h * (stacked ? 0.8 : 0.745);
-    const stops = reels.map((reel) => work.offsetTop + reel.offsetTop);
-    // Measure untransformed frames. Both sides of the orbit travel below
-    // the lunar limb, even where the horizon curves down near the edges.
-    const approach = videos.map((video, i) => {
-      const span = i ? stops[i] - stops[i - 1] : Math.min(about.offsetTop, h);
-      const exitSpan = stops[i + 1] - stops[i] || span;
-      const drop = rim - video.offsetTop + h * 0.14;
-      const center = video.offsetLeft + video.offsetWidth / 2;
-      const wing = Math.min(video.offsetWidth * 0.61, w * 0.24);
-      const orbitCenter = (w / 2 - center) * 0.41;
-      return { span, exitSpan, drop, wing, orbitCenter, lastDistance: null as number | null };
-    });
+    const rim = h * (stacked ? 0.782 : 0.727);
+    const stops = reels.map((reel) => Math.round(reel.getBoundingClientRect().top + window.scrollY));
+    const reelX = phone.offsetLeft + phone.offsetWidth / 2 - w / 2;
+    const headroom = h * 0.018;
     return {
-      h, w, radius, stacked, horizon, rim, stops, approach,
+      h, w, radius, stacked, horizon, rim, reelX, headroom, stops,
       aboutTop: about.offsetTop,
       servicesTop: services.offsetTop,
       homeX: moon.offsetLeft + 2 * radius,
@@ -72,7 +65,10 @@ export function createMoonJourney(moon: HTMLElement) {
     const departure = (position - servicesTop + step) / step;
     const second = smooth(0.12, 0.96, departure);
     const arrival = (position - stops[0] + step) / step;
-    const mix = smooth(0.04, 1, arrival);
+    const approach = Math.min(1, Math.max(0, arrival));
+    const mix = approach * approach * (3 - 2 * approach);
+    sky?.style.setProperty("--eclipse", String(mix));
+    sky?.toggleAttribute("data-reels", arrival >= 1);
     // A phone's disc is wider than the viewport. Round the upper-right
     // corner on approach and follow the left edge on the way down.
     const across = layout.stacked ? smooth(0.32, 0.96, position / aboutTop) : first;
@@ -87,16 +83,20 @@ export function createMoonJourney(moon: HTMLElement) {
     moon.style.setProperty("--float-weight", String(1 - mix));
 
     if (mix > 0) {
+      // Lenis already eases the swipe. Write both visuals in this same tick,
+      // including the first and last frame and any mid-swipe reversal.
       const index = Math.max(0, stops.findLastIndex((top) => position >= top));
       const next = stops[index + 1];
-      // The first crater is already framed during the approach from Services.
-      const progress = next ? (position - stops[index]) / (next - stops[index]) : 0;
-      // Concentrate the forward roll in the middle of the glide. The moon
-      // comes to rest just before the video settles, in either direction.
-      const roll = smooth(0.025, 0.975, progress);
-      const framing = (layout.stacked ? 0.22 : 0.37) * step;
-      controls.setCrater(craterView(index, roll, mix, framing / radius));
+      const progress = next ? Math.max(0, position - stops[index]) / (next - stops[index]) : 0;
+      feed.style.transform = `translate3d(0, ${-100 * (index + progress)}%, 0)`;
+      const framing = layout.stacked ? Math.min(step * 2, w * 3.45) : Math.max(step * 2.7, w * 1.48);
+      const inset = Math.min(step * (layout.stacked ? 0.067 : 0.09), framing * 0.06);
+      controls.setCrater(craterView(index, progress, mix, {
+        radius: framing / radius, inset: inset / radius,
+        offsetX: layout.reelX, headroom: layout.headroom,
+      }));
     } else {
+      if (!reduced.matches) feed.style.removeProperty("transform");
       controls.setCrater(null);
     }
 
@@ -112,28 +112,10 @@ export function createMoonJourney(moon: HTMLElement) {
     const leave = smooth(0.04, layout.stacked ? 0.33 : 0.48, departure);
     reveal(about, enter * (1 - leave));
     reveal(services, smooth(layout.horizon ? 0.45 : 0.4, 0.94, departure) * (1 - smooth(0, 0.38, arrival)));
-    for (const [i, reel] of reels.entries()) {
-      const path = layout.approach[i];
-      // Keep offscreen reels idle. A new measurement invalidates the cache.
-      const offset = stops[i] - position;
-      const span = offset < 0 ? path.exitSpan : path.span;
-      const distance = Math.max(-1, Math.min(1, offset / span));
-      if (distance === path.lastDistance) continue;
-      path.lastDistance = distance;
-      // Cancel the article's vertical scroll for the film only. Opposite
-      // branches of the same arc meet at the original, face-on frame.
-      const phase = Math.abs(distance);
-      const depth = smooth(0, 0.84, phase);
-      const side = Math.sin(distance * Math.PI);
-      const lift = depth * path.drop - distance * span;
-      const drift = path.orbitCenter * depth - side * path.wing;
-      reel.style.setProperty("--depth", String(depth));
-      reel.style.setProperty("--frame", String(1 - smooth(0.57, 0.81, phase)));
-      reel.style.setProperty("--drift", `${drift}px`);
-      reel.style.setProperty("--lift", `${lift}px`);
-      reel.style.setProperty("--yaw", `${side * 26}deg`);
-      reveal(reel, 1 - smooth(0.08, 0.48, phase));
-    }
+    // The entire display stays fixed once the camera reaches Work.
+    const opacity = smooth(0.54, 0.96, arrival);
+    work.style.setProperty("--stage-opacity", String(opacity));
+    work.style.setProperty("--stage-visibility", opacity ? "visible" : "hidden");
   }
 
   function update() {
@@ -157,7 +139,7 @@ export function createMoonJourney(moon: HTMLElement) {
     onRefresh: reset,
   });
   const resize = new ResizeObserver(reset);
-  for (const element of [scene, moon, about, services, work]) resize.observe(element);
+  for (const element of [scene, moon, about, services, work, phone]) resize.observe(element);
   const intro = new MutationObserver(reset);
   intro.observe(document.documentElement, { attributeFilter: ["data-intro"] });
   reduced.addEventListener("change", reset);
@@ -166,6 +148,8 @@ export function createMoonJourney(moon: HTMLElement) {
   reset();
 
   return () => {
+    sky?.style.removeProperty("--eclipse");
+    sky?.removeAttribute("data-reels");
     trigger.kill();
     resize.disconnect();
     intro.disconnect();

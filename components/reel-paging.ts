@@ -1,4 +1,4 @@
-import { reelMotion, smoothScroll } from "./smooth-scroll";
+import { reelEntry, reelMotion, smoothScroll } from "./smooth-scroll";
 
 /**
  * Reels-style paging: inside the reel showcase, one scroll gesture (a wheel
@@ -22,7 +22,7 @@ export function createReelPaging(work: HTMLElement) {
   let stops: number[] = [];
   let lastWheel = -Infinity;
   let lastDelta = 0;
-  let touch: { y: number; target: number | null; decided: boolean } | null = null;
+  let touch: { y: number; start: number; target: number | null; decided: boolean } | null = null;
 
   function measure() {
     stops = reels.map((reel) => Math.round(reel.getBoundingClientRect().top + window.scrollY));
@@ -55,9 +55,10 @@ export function createReelPaging(work: HTMLElement) {
     const lenis = smoothScroll.lenis;
     if (!lenis || lenis.isLocked || lenis.isStopped) return;
     const distance = Math.abs(window.scrollY - top) / window.innerHeight;
+    const motion = window.scrollY < stops[0] - 2 ? reelEntry : reelMotion;
     lenis.scrollTo(top, {
-      ...reelMotion,
-      duration: reelMotion.duration * Math.sqrt(Math.min(1, distance)),
+      easing: motion.easing,
+      duration: motion.duration * Math.sqrt(Math.min(1, distance)),
       lock: true,
     });
   }
@@ -99,13 +100,14 @@ export function createReelPaging(work: HTMLElement) {
   }
 
   function onTouchStart(event: TouchEvent) {
-    touch = event.touches.length === 1 && !blocked(event.target)
-      ? { y: event.touches[0].clientY, target: null, decided: false }
+    if (touch) cancelSwipe();
+    touch = event.touches.length === 1 && !blocked(event.target) && !smoothScroll.lenis?.isLocked
+      ? { y: event.touches[0].clientY, start: window.scrollY, target: null, decided: false }
       : null;
   }
 
   function onTouchMove(event: TouchEvent) {
-    if (event.touches.length !== 1) touch = null;
+    if (event.touches.length !== 1) cancelSwipe();
     if (!touch) return;
     const dy = touch.y - event.touches[0].clientY;
     if (!touch.decided) {
@@ -113,16 +115,29 @@ export function createReelPaging(work: HTMLElement) {
       touch.decided = true;
       touch.target = targetFor(dy > 0 ? 1 : -1);
     }
-    // Hold the page still while a reel swipe is in progress.
-    if (touch.target !== null && event.cancelable) event.preventDefault();
+    if (touch.target === null || !event.cancelable) return;
+    event.preventDefault();
+    // Inside Work, scrub both the phone and the terrain under the finger.
+    // Keep the separate entry animation from Services on release.
+    if (touch.start < stops[0] - 2) return;
+    const distance = touch.target - touch.start;
+    const fraction = Math.max(0, Math.min(1, dy / distance));
+    smoothScroll.lenis?.scrollTo(touch.start + fraction * distance, { immediate: true });
   }
 
   function onTouchEnd(event: TouchEvent) {
     if (!touch) return;
     const dy = touch.y - event.changedTouches[0].clientY;
-    const target = touch.target;
+    const { start, target } = touch;
     touch = null;
-    if (target !== null && Math.abs(dy) >= SWIPE_PX) go(target);
+    if (target === null) return;
+    const committed = dy * Math.sign(target - start) >= SWIPE_PX;
+    go(committed ? target : start);
+  }
+
+  function cancelSwipe() {
+    if (touch?.target != null) go(touch.start);
+    touch = null;
   }
 
   measure();
@@ -134,6 +149,7 @@ export function createReelPaging(work: HTMLElement) {
   window.addEventListener("touchstart", onTouchStart, { passive: true });
   window.addEventListener("touchmove", onTouchMove, { passive: false, capture: true });
   window.addEventListener("touchend", onTouchEnd, { passive: true });
+  window.addEventListener("touchcancel", cancelSwipe, { passive: true });
 
   return () => {
     resize.disconnect();
@@ -142,5 +158,6 @@ export function createReelPaging(work: HTMLElement) {
     window.removeEventListener("touchstart", onTouchStart);
     window.removeEventListener("touchmove", onTouchMove, { capture: true });
     window.removeEventListener("touchend", onTouchEnd);
+    window.removeEventListener("touchcancel", cancelSwipe);
   };
 }

@@ -12,8 +12,7 @@ html:has(.moon-journey) {
     top: 0;
     height: 100dvh;
   }
-  /* The transparent sky passes clicks through to the reels. The moon's
-     actual silhouette covers each video until it clears the horizon. */
+  /* Pass clicks through the transparent sky. */
   .scene[data-away] {
     pointer-events: none;
   }
@@ -23,30 +22,19 @@ html:has(.moon-journey) {
   .moon-orbit li {
     filter: var(--result-light, none);
   }
-  .chapter:not(:has(:focus-visible)), .reel-stop:not(:has(:focus-visible)) .reel-copy {
+  .chapter:not(:has(:focus-visible)) {
     opacity: var(--reveal, 1);
   }
-  .chapter:not(:has(:focus-visible)) :is(.chapter-title, .about-text, .chapter-link, .service-list li),
-  .reel-stop:not(:has(:focus-visible)) .reel-copy > * {
+  .chapter:not(:has(:focus-visible)) :is(.chapter-title, .about-text, .chapter-link, .service-list li) {
     --progress: clamp(0, calc((var(--reveal, 1) - var(--delay, 0)) * 1.4), 1);
     translate: 0 calc((1 - var(--progress)) * 28px);
     opacity: var(--progress);
   }
-  .about-text, .reel-copy h3 { --delay: 0.08; }
-  .service-list li:nth-child(n+1), .reel-result { --delay: 0.14; }
+  .about-text { --delay: 0.08; }
+  .service-list li:nth-child(n+1) { --delay: 0.14; }
   .service-list li:nth-child(n+3) { --delay: 0.21; }
   .chapter-link, .service-list li:nth-child(n+5) { --delay: 0.28; }
-  .reel-stop video {
-    transform-origin: 50% 0;
-    translate: var(--drift, 0px) var(--lift, 0px);
-    opacity: var(--frame, 1);
-    scale: calc(1 - var(--depth, 0) * 0.32);
-    transform: perspective(100svh) rotateY(var(--yaw, 0deg)) rotateX(calc(var(--depth, 0) * -10deg));
-  }
-  .chapter[data-concealed]:not(:has(:focus-visible)) *,
-  .reel-stop[data-concealed]:not(:has(:focus-visible)) .reel-copy,
-  .reel-stop[data-concealed]:not(:has(:focus-visible)) a,
-  .reel-stop[data-concealed]:not(:has(:focus-visible)) video {
+  .chapter[data-concealed]:not(:has(:focus-visible)) * {
     pointer-events: none;
   }
 }
@@ -54,7 +42,7 @@ html:has(.moon-journey) {
    as mobile browser controls slide away, including when scroll reverses. */
 @media (pointer: coarse) and (prefers-reduced-motion: no-preference) and (scripting: enabled) {
   .moon-journey .scene { margin-bottom: calc(100svh - 100dvh); }
-  .moon-journey :is(.chapter, .reel-stop:not(:last-child)) { min-height: 100svh; }
+  .moon-journey .chapter { min-height: 100svh; }
 }
 
 /* Text stays in the page flow. The spaces between chapters and callouts
@@ -320,34 +308,49 @@ html:has(.service-detail[open]) {
   .about-copy { margin-inline: auto; }
 }
 
-/* Each article leaves a band of sky between the reel and the lunar rim. */
 #work {
   position: relative;
-  z-index: 1;
+  z-index: 3;
   pointer-events: none;
 }
-.reel-stop {
-  position: relative;
-  --reel-width: min(31vw, 35svh);
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) var(--reel-width);
-  align-items: center;
-  gap: 4vw;
-  min-height: 100dvh;
-  padding: max(var(--bar), 10svh) 16vw 27svh 14vw;
+.reel-stop { height: 100svh; }
+.reel-stop:last-child { height: 100dvh; }
+.reel-stage {
+  --phone-width: min(268px, calc(40.6svh - 37px), 32vw);
+  position: sticky;
+  top: 0;
+  height: 100dvh;
+  margin-bottom: -100dvh;
 }
-.reel-copy,
-.reel-stop video {
+.reel-copy, .reel-phone {
+  position: absolute;
   pointer-events: auto;
 }
-.reel-copy { text-shadow: 0 1px 14px #050608; }
-.reel-stop video {
-  width: var(--reel-width);
-  height: auto;
-  aspect-ratio: 9 / 16;
-  background: #080809;
-  border-radius: 12px;
-  box-shadow: 0 0 0 1px var(--line);
+.reel-copy {
+  left: 14vw;
+  right: calc(20vw + var(--phone-width));
+  top: 42%;
+  translate: 0 -50%;
+  text-shadow: 0 1px 14px #050608;
+}
+.reel-phone {
+  width: var(--phone-width);
+  right: 16vw;
+  bottom: 21.3%;
+}
+@media (prefers-reduced-motion: no-preference) and (scripting: enabled) {
+  .reel-stage {
+    position: fixed;
+    inset: 0;
+    margin: 0;
+    opacity: var(--stage-opacity, 0);
+    visibility: var(--stage-visibility, hidden);
+  }
+}
+@media (scripting: none) {
+  .reel-stage { display: none; }
+  .reel-stop, .reel-stop:last-child { height: auto; padding: 2rem var(--gutter); }
+  .reel-stop a { pointer-events: auto; }
 }
 .reel-copy h3 {
   margin: 0.32em 0;
@@ -371,35 +374,29 @@ html:has(.service-detail[open]) {
   letter-spacing: -0.04em;
 }
 @media (max-aspect-ratio: 6/5), (max-width: 760px) and (orientation: portrait) {
-  .reel-stop {
-    --reel-width: min(60vw, 25svh);
-    grid-template-columns: 1fr;
-    justify-items: center;
-    align-content: center;
-    gap: 1.6svh;
-    padding: var(--bar) var(--gutter) 21svh;
+  .reel-stage { --phone-width: min(268px, 60vw, 26.5svh, calc(42.8svh - 126px)); }
+  .reel-phone {
+    right: calc(50% - var(--phone-width) / 2);
+    bottom: 16.8%;
   }
-  .reel-copy { width: 100%; }
-  .reel-copy h3 { margin-block: 0.2em; font-size: min(9.5vw, 4rem); }
+  .reel-copy {
+    inset: calc(var(--bar) + 2svh) var(--gutter) auto;
+    translate: none;
+  }
+  .reel-copy h3 { margin-block: 0.2em; font-size: min(9.5vw, 5.7svh, 4rem); }
   .reel-result strong { display: inline; font-size: 1.25em; }
   .reel-copy .chapter-link { margin-top: 8px; font-size: 0.88rem; }
 }
-@media (orientation: landscape) and (max-height: 600px) {
-  .reel-stop {
-    --reel-width: min(29vw, 32svh);
-    padding: 14svh 18vw 25svh 8vw;
-  }
+@media (min-aspect-ratio: 6/5) and (max-height: 600px) {
+  .reel-stage { --phone-width: min(31vw, 31svh); }
+  .reel-copy { left: 8vw; top: 47%; }
   .reel-copy h3 { font-size: min(7vw, 11svh); margin-block: 0.2em; }
   .reel-result { font-size: 0.9rem; }
   .reel-result strong { display: inline; font-size: 1.2em; }
   .reel-copy .chapter-link { margin-top: 4px; }
 }
-@media (max-width: 580px) and (max-height: 670px) {
-  .reel-stop {
-    --reel-width: min(56vw, 21svh);
-    gap: 2svh;
-    padding-block: var(--bar) 21svh;
-  }
-  .reel-copy h3 { margin-block: 0.2em; font-size: min(9.5vw, 2.25rem); }
+@media (max-width: 580px) and (max-height: 670px) and (orientation: portrait) {
+  .reel-stage { --phone-width: min(58vw, 24svh, calc(42.8svh - 116px)); }
+  .reel-copy h3 { margin-block: 0.2em; font-size: min(9.5vw, 2.1rem); }
   .reel-copy .chapter-link { margin-top: 0; }
 }

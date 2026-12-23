@@ -91,7 +91,7 @@ export default function SpaceBackground() {
 
     function move(event: PointerEvent) {
       // The intro drives this layer until it hands over to the homepage.
-      if (event.pointerType !== "mouse" || document.documentElement.dataset.intro) return;
+      if (event.pointerType !== "mouse" || document.documentElement.dataset.intro || background.hasAttribute("data-reels")) return;
       const x = 1 - (2 * event.clientX) / window.innerWidth;
       const y = 1 - (2 * event.clientY) / window.innerHeight;
       const distance = 8 / Math.max(1, Math.hypot(x, y));

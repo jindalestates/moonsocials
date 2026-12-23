@@ -9,11 +9,15 @@ import "lenis/dist/lenis.css";
 
 if (typeof window !== "undefined") gsap.registerPlugin(ScrollTrigger);
 
-/** Shared with reel paging so a swipe and a link follow the same curve. */
 export const smoothScroll: { lenis: Lenis | null } = { lenis: null };
-export const reelMotion = {
-  duration: 1.12,
+export const reelEntry = {
+  duration: 1.52,
   easing: (t: number) => (1 - Math.cos(Math.PI * t)) / 2,
+};
+/** Reach peak speed early, then glide into the next reel without overshoot. */
+export const reelMotion = {
+  duration: 0.86,
+  easing: (t: number) => 1 - (1 - t) ** 3 * (1 + 3 * t),
 };
 
 /** One source of inertia. The camera reads the same scroll position as the page. */
@@ -60,9 +64,10 @@ export default function SmoothScroll() {
         if (lenis.isStopped) return;
         event.preventDefault();
         const screens = Math.abs(target.getBoundingClientRect().top) / window.innerHeight;
-        const duration = target.matches(".reel-stop") ? reelMotion.duration : 1.32;
+        const motion = target.matches(".reel-stop") ? reelMotion : reelEntry;
+        const duration = target.matches("#work, .reel-stop") ? motion.duration : 1.32;
         lenis.scrollTo(target, {
-          ...reelMotion,
+          easing: motion.easing,
           duration: Math.min(3.4, duration * Math.sqrt(screens)),
           onComplete() {
             if (location.hash !== link.hash) history.pushState(null, "", link.hash);

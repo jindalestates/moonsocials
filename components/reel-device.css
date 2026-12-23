@@ -1,0 +1,73 @@
+.reel-device {
+  container-type: inline-size;
+  position: relative;
+  max-width: 100%;
+  aspect-ratio: 237 / 460;
+  border-radius: 16% / 7.87%;
+  background: conic-gradient(from -30deg,
+    #706a61, #e7e4de 6%, #938b7e 13%, #fffdf6 19%, #6e675f 25%,
+    #bdb6aa 33%, #827b70 45%, #faf8ee 52%, #676058 59%, #999288 70%,
+    #e8e2d7 79%, #999185 89%, #fcf9f0 95%, #706a61);
+  box-shadow: inset 0 0 0 1px #ece6d6a8, inset 0 0 0 2px #45413c80,
+    0 2px 4px #0009, 0 12px 25px -10px #000b;
+  pointer-events: auto;
+}
+.reel-device::before {
+  content: "";
+  position: absolute;
+  inset: 0.82% 1.67%;
+  border-radius: 15% / 7.35%;
+  background: #060606;
+  box-shadow: 0 0 0 1px #3c3934, inset 0 0 0 1px #ffffff1c;
+}
+.device-display {
+  position: absolute;
+  inset: 1.85% 3.76%;
+  border-radius: 13.5% / 6.37%;
+  overflow: clip;
+  isolation: isolate;
+  background: linear-gradient(110deg, #17181a, #09090a 40%, #111214);
+}
+.device-display::after {
+  content: "";
+  position: absolute;
+  inset: 2.2% 34% auto;
+  aspect-ratio: 3.55;
+  border-radius: 999px;
+  background: radial-gradient(circle at 85% 50%, #313e54 0.8%, #101222 3%, #050509 6%, #000 7%);
+  box-shadow: 0 0 0 0.6px #ffffff12;
+  pointer-events: none;
+}
+.device-buttons {
+  position: absolute;
+  inset: 0 -0.85%;
+  pointer-events: none;
+}
+.device-buttons::before, .device-buttons::after {
+  content: "";
+  position: absolute;
+  width: 1.15%;
+  border-radius: 3px;
+  background: linear-gradient(#524c44, #ece7da 6%, #aea798 18%, #766e62 90%, #eee6d7);
+}
+.device-buttons::before { left: 0; top: 26%; height: 7.6%; box-shadow: 0 19cqw 0 #969087; }
+.device-buttons::after { right: 0; top: 30%; height: 11%; }
+.reel-feed {
+  height: 100%;
+}
+.reel-feed video {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.reel-playback {
+  position: absolute;
+  inset: 0;
+  background: transparent;
+  -webkit-tap-highlight-color: transparent;
+}
+.reel-playback:focus-visible {
+  outline-offset: -3px;
+  border-radius: inherit;
+}

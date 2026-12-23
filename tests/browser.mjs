@@ -96,25 +96,57 @@ try {
   // Restore neutral pointer parallax before comparing with the opening frame.
   await page.mouse.move(540, 320);
 
-  const stops = page.locator("#work article");
+  const stops = page.locator("#work .reel-stop");
+  const phone = page.locator(".reel-phone");
+  assert.equal(await phone.count(), 1);
+  assert.equal(await phone.locator("video[controls]").count(), 0);
+  let frame;
   for (const i of [0, 1, 2, 3, 4, 5, 0]) {
     await jump(stops.nth(i));
     await page.waitForFunction((index) => {
       const moon = document.querySelector(".moon-host");
       const videos = [...document.querySelectorAll("#work video")];
       return moon.inert && Number(moon.style.getPropertyValue("--focus")) > 0.99
-        && videos.every((v, i) => i === index ? !v.paused && v.readyState >= 2 : v.paused);
+        && videos.every((v, i) => i === index ? !v.inert && !v.paused && v.readyState >= 2 : v.inert && v.paused);
     }, i);
     const { x, y } = await moon.evaluate((el) => {
       const rect = el.getBoundingClientRect();
-      return { x: rect.left + rect.width / 2, y: rect.top + parseFloat(el.style.getPropertyValue("--crater-y")) };
+      return {
+        x: rect.left + parseFloat(el.style.getPropertyValue("--crater-x")),
+        y: rect.top + parseFloat(el.style.getPropertyValue("--crater-y")),
+      };
     });
-    assert.ok(Math.abs(x - 540) < 2 && y > 490 && y < 640, `crater ${i + 1} at bottom centre`);
-    const video = await stops.nth(i).locator("video").boundingBox();
-    assert.ok(video.y + video.height < y - 36, "the reel clears the crater");
+    const video = await phone.boundingBox();
+    frame ??= video;
+    assert.deepEqual(video, frame, "the phone stays fixed across reels");
+    assert.ok(Math.abs(x - video.x - video.width / 2) < 2, `crater ${i + 1} beneath the reel`);
+    const overlap = video.y + video.height - 640 * 0.745;
+    assert.ok(overlap > 15 && y > video.y + video.height && y < 640,
+      "the reel extends over the rim and leaves the crater visible");
+    assert.ok(await page.locator("#work").evaluate((work) =>
+      Number(getComputedStyle(work).zIndex) > Number(getComputedStyle(document.querySelector(".scene")).zIndex)),
+      "the active reel sits in front of the moon");
   }
+  await phone.locator(".reel-playback").click();
+  await page.mouse.move(540, 320);
+  await page.waitForFunction(() => document.querySelector(".reel-feed video").paused);
+  await page.keyboard.press("Space");
+  await page.waitForFunction(() => !document.querySelector(".reel-feed video").paused);
+  // Mid-swipe, the outgoing and incoming videos share one continuous screen.
+  await stops.first().evaluate((stop) => window.scrollBy({ top: stop.offsetHeight / 2, behavior: "instant" }));
+  await page.waitForFunction(() => {
+    const screen = document.querySelector(".device-display").getBoundingClientRect();
+    const [first, second] = document.querySelectorAll(".reel-feed video");
+    const seam = first.getBoundingClientRect().bottom;
+    return getComputedStyle(first).objectFit === "cover"
+      && Math.abs(seam - second.getBoundingClientRect().top) < 1
+      && Math.abs(seam - screen.top - screen.height / 2) < 5;
+  });
+  assert.deepEqual(await phone.boundingBox(), frame, "the frame stays still during the swipe");
+  await jump(stops.first());
+  await page.waitForFunction(() => !document.querySelector(".reel-feed video").inert);
   await page.mouse.wheel(0, 480);
-  await page.waitForFunction(() => Math.abs(document.querySelectorAll("#work article")[1].getBoundingClientRect().top) < 2);
+  await page.waitForFunction(() => Math.abs(document.querySelectorAll("#work .reel-stop")[1].getBoundingClientRect().top) < 2);
   await page.waitForFunction(() => !document.documentElement.classList.contains("lenis-locked"));
   await page.keyboard.press("PageUp");
   await page.waitForFunction(() => Math.abs(document.querySelector("#work").getBoundingClientRect().top) < 2);
@@ -126,8 +158,39 @@ try {
   assert.ok(Math.abs(returned.x - home.x) < 1 && Math.abs(returned.y - home.y) < 1,
     `moon returned to ${returned.x},${returned.y} from ${home.x},${home.y}`);
 
+  // A held swipe must move both layers before release, even when reversed.
+  const input = await page.context().newCDPSession(page);
+  await input.send("Emulation.setTouchEmulationEnabled", { enabled: true });
+  await page.setViewportSize({ width: 390, height: 844 });
+  await jump(stops.first());
+  await page.waitForFunction(() => document.querySelector(".moon-host").inert);
+  const touch = (type, y) => input.send("Input.dispatchTouchEvent", {
+    type, touchPoints: y == null ? [] : [{ x: 195, y }],
+  });
+  await touch("touchStart", 700);
+  for (const y of [620, 140, 510]) {
+    await touch("touchMove", y);
+    await page.waitForFunction((target) => {
+      const stop = document.querySelector(".reel-stop");
+      const feed = document.querySelector(".reel-feed");
+      const progress = -stop.getBoundingClientRect().top / stop.offsetHeight;
+      const offset = -new DOMMatrix(getComputedStyle(feed).transform).m42 / feed.offsetHeight;
+      const focus = Number(document.querySelector(".moon-host").style.getPropertyValue("--focus"));
+      return Math.abs(progress - target) < 0.002 && Math.abs(offset - progress) < 0.003
+        && Math.abs(focus - Math.cos(Math.PI * progress) ** 2) < 0.001;
+    }, (700 - y) / 844);
+  }
+  await touch("touchEnd");
+  await page.waitForFunction(() => {
+    const moon = document.querySelector(".moon-host");
+    return Math.abs(document.querySelectorAll(".reel-stop")[1].getBoundingClientRect().top) < 1
+      && moon.style.getPropertyValue("--focus") === "1"
+      && !document.documentElement.classList.contains("lenis-locked");
+  });
+  await input.detach();
+
   assert.deepEqual(errors, []);
-  console.log("Passed intro, services, crater tour, playback, return and console checks");
+  console.log("Passed intro, services, crater tour, playback, return, touch sync and console checks");
 } finally {
   await browser.close();
 }
