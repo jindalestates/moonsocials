@@ -7,6 +7,13 @@ import { numberLabel, reels } from "@/lib/content";
 import { reelTour } from "@/lib/reel-tour";
 import Device from "./reel-device";
 
+const reelCounter = localFont({
+  src: "../node_modules/@fontsource-variable/dm-sans/files/dm-sans-latin-wght-normal.woff2",
+  weight: "100 1000",
+  variable: "--reel-counter",
+  display: "swap",
+});
+
 const reelTitle = localFont({
   src: "../node_modules/@fontsource-variable/bodoni-moda/files/bodoni-moda-latin-standard-normal.woff2",
   weight: "400 900",
@@ -103,7 +110,7 @@ export default function ReelSequence() {
       <div className="reel-stage">
         <div className="reel-copy">
           <div aria-live="polite" aria-atomic="true">
-            <p className="chapter-label">Reel {numberLabel(index + 1)} / {numberLabel(selection.length)}</p>
+            <p className={`chapter-label ${reelCounter.variable}`}>Reel {numberLabel(index + 1)} / {numberLabel(selection.length)}</p>
             <h3 className={reelTitle.className}>{reel.brand}</h3>
             <p className="reel-result"><strong>{reel.stat}</strong> {reel.label}</p>
           </div>

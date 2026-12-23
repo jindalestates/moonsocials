@@ -352,6 +352,12 @@ html:has(.service-detail[open]) {
   .reel-stop, .reel-stop:last-child { height: auto; padding: 2rem var(--gutter); }
   .reel-stop a { pointer-events: auto; }
 }
+.reel-copy .chapter-label {
+  font: 500 clamp(0.9375rem, 1.1vw, 1.125rem)/1.3 var(--reel-counter), var(--sans), sans-serif;
+  font-variant-numeric: tabular-nums;
+  text-transform: none;
+  letter-spacing: -0.02em;
+}
 .reel-copy h3 {
   margin: 0.32em 0;
   font-size: clamp(2.5rem, 5.4vw, 8rem);
