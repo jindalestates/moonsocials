@@ -52,6 +52,14 @@
   height: 50%;
 }
 
+/* Most stars, painted once (see space-background.tsx). */
+.space-stars {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
 .space-tile :is(i, b) {
   position: absolute;
   aspect-ratio: 1;

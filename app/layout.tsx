@@ -4,6 +4,7 @@ import { headers } from "next/headers";
 import type { Metadata, Viewport } from "next";
 import { site } from "@/lib/content";
 import SpaceBackground from "@/components/space-background";
+import SmoothScroll from "@/components/smooth-scroll";
 import "./globals.css";
 import "./space.css";
 import "./site.css";
@@ -42,7 +43,7 @@ export default async function Layout({
   await connection();
   const nonce = (await headers()).get("x-nonce") ?? undefined;
   return (
-    <html lang="en" className={sans.variable + " " + serif.variable} suppressHydrationWarning>
+    <html lang="en" data-scroll-behavior="smooth" className={sans.variable + " " + serif.variable} suppressHydrationWarning>
       <head>
         <script
           nonce={nonce}
@@ -68,6 +69,7 @@ export default async function Layout({
         />
       </head>
       <body>
+        <SmoothScroll />
         <SpaceBackground />
         {children}
       </body>

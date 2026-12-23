@@ -255,7 +255,7 @@ dialog::backdrop {
   border-radius: 50%;
   background:
     radial-gradient(circle at 35% 30%, transparent 30%, #100a0899 65%, #080605 78%),
-    url("/bg/moon-atlas.webp") center / 300% 150% repeat-x;
+    var(--moon-map, url("/bg/moon-atlas-preview.webp")) center / 300% 150% repeat-x;
   cursor: grab;
   touch-action: pan-y pinch-zoom;
   user-select: none;

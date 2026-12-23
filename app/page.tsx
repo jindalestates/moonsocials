@@ -3,6 +3,11 @@ import { contact, site, socials, founder } from "@/lib/content";
 import Navigation from "@/components/navigation";
 import Hero from "@/components/hero";
 import Intro from "@/components/intro";
+import Services from "@/components/services";
+import ReelSequence from "@/components/reel-sequence";
+import ScrollFx from "@/components/scroll-fx";
+import { ArrowDown } from "lucide-react";
+import "./journey.css";
 import { preload } from "react-dom";
 
 export const metadata = {
@@ -19,7 +24,7 @@ export const metadata = {
 
 export default async function Home() {
   preload("/bg/sky.webp", { as: "image", fetchPriority: "high" });
-  preload("/bg/moon-atlas.webp", { as: "image", fetchPriority: "high" });
+  preload("/bg/moon-atlas-preview.webp", { as: "image", fetchPriority: "high" });
   const nonce = (await headers()).get("x-nonce") ?? undefined;
   const organization = {
     "@context": "https://schema.org",
@@ -44,9 +49,27 @@ export default async function Home() {
         Skip to content
       </a>
       <Navigation />
-      <main id="main">
+      <main id="main" className="moon-journey">
         <Hero />
+        <section id="about" aria-labelledby="about-title" className="chapter gutter">
+          <div className="about-copy">
+            <h2 id="about-title" className="chapter-title">
+              We’re <em>Moon Socials.</em>
+            </h2>
+            <p className="about-text">
+              We build brand identities and run social channels from our studio in Mumbai.
+              Our founder, {founder.name}, shapes the strategy for every account.
+              We write, design and shoot in-house.
+            </p>
+            <a className="chapter-link" href="#services">
+              Explore services <ArrowDown size={18} aria-hidden="true" />
+            </a>
+          </div>
+        </section>
+        <Services />
+        <ReelSequence />
       </main>
+      <ScrollFx />
       <script
         type="application/ld+json"
         nonce={nonce}

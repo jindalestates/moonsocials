@@ -1,0 +1,49 @@
+/* igloo.inc-style scroll details. Layered on the journey's own reveal
+   variables (--progress, data-concealed); never animates layout. */
+
+.scroll-hint {
+  position: fixed;
+  z-index: 4;
+  left: var(--gutter);
+  bottom: clamp(18px, 4svh, 36px);
+  margin: 0;
+  font: 500 12px/1.4 ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
+  letter-spacing: 0.04em;
+  color: rgb(243 241 234 / 72%);
+  opacity: var(--hint, 1);
+  pointer-events: none;
+  transition: opacity 0.6s ease;
+}
+.scroll-hint span {
+  color: var(--accent);
+}
+html[data-intro] .scroll-hint {
+  opacity: 0;
+  transition: none;
+}
+
+/* HUD labels: monospace, so decoding glyphs never change the width. */
+.chapter-label {
+  font-family: ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
+  font-variant-ligatures: none;
+}
+
+/* Titles dissolve with an RGB split as they leave and resolve as they enter,
+   driven by the same --progress the journey uses for the stagger. */
+@media (prefers-reduced-motion: no-preference) and (scripting: enabled) {
+  .chapter .chapter-title,
+  .reel-copy h3 {
+    --split: calc((1 - var(--progress, 1)) * 0.045em);
+    --tint: calc((1 - var(--progress, 1)) * 0.45);
+    text-shadow:
+      var(--split) 0 0 rgb(255 70 110 / var(--tint)),
+      calc(var(--split) * -1) 0 0 rgb(70 200 255 / var(--tint)),
+      0 1px 14px #050608;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .scroll-hint {
+    transition: none;
+  }
+}

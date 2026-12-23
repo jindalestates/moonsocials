@@ -22,6 +22,13 @@ const results = [
   { value: "55K+", label: "Launch reel views in week one", brand: "Radio Bar" },
 ];
 
+// Each number settles out of a fine dust on its first appearance only.
+const DUST: Keyframe[] = [
+  { opacity: 0, filter: "blur(10px)", transform: "translate3d(0, 6px, 0) scale(1.12)" },
+  { opacity: 0.7, filter: "blur(2px)", transform: "translate3d(0, 1px, 0) scale(1.02)", offset: 0.6 },
+  { opacity: 1, filter: "blur(0px)", transform: "none" },
+];
+
 export default function MoonOrbit() {
   const list = useRef<HTMLUListElement>(null);
 
@@ -31,20 +38,18 @@ export default function MoonOrbit() {
     const reduced = matchMedia("(prefers-reduced-motion: reduce)");
     const items = Array.from(orbit.children) as HTMLLIElement[];
     let motion: Animation[] = [];
-    let hovering = false;
-
+    const dust: Animation[] = [];
+    const dusted = new WeakSet<HTMLLIElement>();
     const moon = orbit.closest<HTMLElement>(".moon-float")!;
     const scene = moon.parentElement!;
     const headline = scene.querySelector<HTMLElement>(".hero-line")!;
 
-    function onPointer(event: PointerEvent) {
-      hovering = event.type === "pointerenter";
-      sync();
-    }
-
+    // The orbit keeps moving under the pointer. Pausing on hover froze
+    // numbers mid-fade or behind the limb, so they seemed to vanish.
     function sync() {
-      for (const animation of motion) {
-        if (root.dataset.intro || document.hidden || hovering || reduced.matches) animation.pause();
+      for (const animation of [...motion, ...dust]) {
+        if (animation.playState === "finished") continue;
+        if (root.dataset.intro || scene.hasAttribute("data-away") || document.hidden || reduced.matches) animation.pause();
         else animation.play();
       }
     }
@@ -116,12 +121,32 @@ export default function MoonOrbit() {
 
       motion = items.map((item, i) => {
         const { frames, duration } = paths[i % paths.length];
+        const delay = (i - 3.32) * step;
         const animation = item.animate(frames, {
           duration,
-          delay: (i - 3.32) * step,
+          delay,
           iterations: Infinity,
         });
         animation.currentTime = reduced.matches ? 0 : elapsed;
+
+        // Dust in on the first time this number becomes visible. It starts
+        // exactly when the label's own fade-in begins (8% into its path), so
+        // the number and its label appear together.
+        if (!reduced.matches && !dusted.has(item)) {
+          dusted.add(item);
+          for (const part of item.querySelectorAll("strong, span, small")) {
+            const fade = part.animate(DUST, {
+              duration: 1600,
+              delay: Math.max(0, delay + 0.08 * duration),
+              easing: "cubic-bezier(0.22, 1, 0.36, 1)",
+              fill: "backwards",
+            });
+            // Share the label's clock, so the number never waits on a
+            // different timeline than the label it belongs to.
+            fade.currentTime = animation.currentTime;
+            dust.push(fade);
+          }
+        }
         return animation;
       });
       sync();
@@ -132,15 +157,13 @@ export default function MoonOrbit() {
     resize.observe(moon);
     const observer = new MutationObserver(sync);
     observer.observe(root, { attributes: true, attributeFilter: ["data-intro"] });
-    orbit.addEventListener("pointerenter", onPointer);
-    orbit.addEventListener("pointerleave", onPointer);
+    observer.observe(scene, { attributes: true, attributeFilter: ["data-away"] });
     document.addEventListener("visibilitychange", sync);
     reduced.addEventListener("change", layout);
     return () => {
       motion.forEach((animation) => animation.cancel());
+      dust.forEach((animation) => animation.cancel());
       observer.disconnect();
-      orbit.removeEventListener("pointerenter", onPointer);
-      orbit.removeEventListener("pointerleave", onPointer);
       document.removeEventListener("visibilitychange", sync);
       resize.disconnect();
       reduced.removeEventListener("change", layout);

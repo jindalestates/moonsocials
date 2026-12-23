@@ -20,12 +20,18 @@ html[data-intro] .moon-orbit li {
   line-height: 1.28;
   text-shadow: 0 1px 4px #050608, 0 0 12px #050608, 0 0 24px #050608;
 }
+/* A number under the pointer is always shown in full, in front of the moon,
+   so it can't stop behind the limb and vanish. */
+.moon-orbit li:hover {
+  opacity: 1 !important;
+  z-index: 3 !important;
+}
 .moon-orbit li::before {
   content: "";
   position: absolute;
   inset: -24% -14%;
   z-index: -1;
-  background: radial-gradient(ellipse, rgb(12 9 15 / 42%), transparent 72%);
+  background: radial-gradient(ellipse, rgb(8 6 12 / 66%), rgb(8 6 12 / 26%) 52%, transparent 74%);
   pointer-events: none;
 }
 .moon-orbit li::after {

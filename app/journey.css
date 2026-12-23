@@ -1,0 +1,405 @@
+html:has(.moon-journey) {
+  scroll-padding-top: 0;
+  scrollbar-width: thin;
+}
+.moon-journey {
+  position: relative;
+  isolation: isolate;
+}
+@media (prefers-reduced-motion: no-preference) and (scripting: enabled) {
+  .moon-journey .scene {
+    position: sticky;
+    top: 0;
+    height: 100dvh;
+  }
+  /* The transparent sky passes clicks through to the reels. The moon's
+     actual silhouette covers each video until it clears the horizon. */
+  .scene[data-away] {
+    pointer-events: none;
+  }
+  .scene[data-away] .moon-orbit {
+    visibility: hidden;
+  }
+  .moon-orbit li {
+    filter: var(--result-light, none);
+  }
+  .chapter:not(:has(:focus-visible)), .reel-stop:not(:has(:focus-visible)) .reel-copy {
+    opacity: var(--reveal, 1);
+  }
+  .chapter:not(:has(:focus-visible)) :is(.chapter-title, .about-text, .chapter-link, .service-list li),
+  .reel-stop:not(:has(:focus-visible)) .reel-copy > * {
+    --progress: clamp(0, calc((var(--reveal, 1) - var(--delay, 0)) * 1.4), 1);
+    translate: 0 calc((1 - var(--progress)) * 28px);
+    opacity: var(--progress);
+  }
+  .about-text, .reel-copy h3 { --delay: 0.08; }
+  .service-list li:nth-child(n+1), .reel-result { --delay: 0.14; }
+  .service-list li:nth-child(n+3) { --delay: 0.21; }
+  .chapter-link, .service-list li:nth-child(n+5) { --delay: 0.28; }
+  .reel-stop video {
+    transform-origin: 50% 0;
+    translate: var(--drift, 0px) var(--lift, 0px);
+    opacity: var(--frame, 1);
+    scale: calc(1 - var(--depth, 0) * 0.32);
+    transform: perspective(100svh) rotateY(var(--yaw, 0deg)) rotateX(calc(var(--depth, 0) * -10deg));
+  }
+  .chapter[data-concealed]:not(:has(:focus-visible)) *,
+  .reel-stop[data-concealed]:not(:has(:focus-visible)) .reel-copy,
+  .reel-stop[data-concealed]:not(:has(:focus-visible)) a,
+  .reel-stop[data-concealed]:not(:has(:focus-visible)) video {
+    pointer-events: none;
+  }
+}
+/* Let the stage track the visible screen. Keep the chapter distances steady
+   as mobile browser controls slide away, including when scroll reverses. */
+@media (pointer: coarse) and (prefers-reduced-motion: no-preference) and (scripting: enabled) {
+  .moon-journey .scene { margin-bottom: calc(100svh - 100dvh); }
+  .moon-journey :is(.chapter, .reel-stop:not(:last-child)) { min-height: 100svh; }
+}
+
+/* Text stays in the page flow. The spaces between chapters and callouts
+   pass pointer events through to the underlying lunar surface. */
+.chapter {
+  position: relative;
+  z-index: 3;
+  min-height: 100dvh;
+  pointer-events: none;
+}
+.chapter :is(a, button, dialog) {
+  pointer-events: auto;
+}
+.moon-host[data-crater], .moon-host[data-crater] canvas {
+  border-radius: 0;
+  pointer-events: none;
+}
+.moon-host[data-crater] {
+  position: relative;
+  left: 50%;
+  translate: -50% 0;
+  width: 106vw;
+  height: 72svh;
+}
+.chapter-title {
+  font-size: clamp(3.5rem, min(7.6vw, 13svh), 10rem);
+  font-weight: 800;
+  line-height: 0.94;
+  letter-spacing: -0.05em;
+  text-transform: uppercase;
+}
+.chapter-title em {
+  display: inline-block;
+  font-size: 1.12em;
+  text-transform: none;
+}
+.chapter-label {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  font-size: 0.72rem;
+  font-weight: 600;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: var(--accent);
+}
+.chapter-label::before {
+  content: "";
+  width: 16px;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  box-shadow: inset 5px -2px currentColor;
+}
+.chapter-link {
+  display: inline-flex;
+  gap: 18px;
+  align-items: center;
+  min-height: 44px;
+  margin-top: clamp(20px, 4svh, 56px);
+  border-bottom: 1px solid currentColor;
+  font-size: clamp(1rem, 1.2vw, 1.25rem);
+  font-weight: 550;
+}
+.chapter-link svg {
+  transition: translate 200ms ease;
+}
+.chapter-link:is(:hover, :focus-visible) svg {
+  translate: 0 3px;
+}
+
+#about {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  padding-block: calc(var(--bar) + 3svh) 6svh;
+}
+.about-copy {
+  width: 48vw;
+  pointer-events: auto;
+  text-shadow: 0 1px 16px #050608;
+}
+.about-copy .chapter-title {
+  margin-block: clamp(22px, 4svh, 52px);
+}
+.about-copy em {
+  display: block;
+  margin-top: 0.02em;
+}
+.about-text {
+  max-width: 42ch;
+  font-size: clamp(1rem, 1.46vw, 1.6rem);
+  line-height: 1.48;
+  font-weight: 420;
+  color: #e0dcd6;
+  text-wrap: balance;
+}
+
+/* The service rows trace the two sides of the disc. */
+#services {
+  padding-top: max(calc(var(--bar) + 2svh), 13svh);
+}
+#services .chapter-title {
+  text-align: center;
+  text-shadow: 0 2px 32px #050608;
+}
+.service-list {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  align-items: center;
+  position: absolute;
+  inset: 37svh var(--gutter) 6svh;
+}
+.service-list li {
+  padding-inline-end: 28svh;
+}
+.service-list li:nth-child(n+3) { padding-inline-end: 42svh; }
+.service-list li:nth-child(n+5) { padding-inline-end: 48svh; }
+.service-list li:nth-child(even) { direction: rtl; }
+.service-list button {
+  width: 100%;
+  min-height: 52px;
+  display: flex;
+  align-items: center;
+  gap: clamp(10px, 1.2vw, 24px);
+  font-size: clamp(1.1rem, 1.6vw, 2rem);
+  line-height: 1.12;
+  letter-spacing: -0.035em;
+  text-align: start;
+  text-shadow: 0 1px 12px #050608;
+}
+.service-number {
+  display: none;
+}
+.service-line {
+  height: 1px;
+  flex: 1 0 20px;
+  background: rgb(243 241 234 / 48%);
+  transition: background 200ms;
+}
+.service-list svg {
+  flex: none;
+  width: 34px;
+  height: 34px;
+  padding: 7px;
+  border-radius: 50%;
+  border: 1px solid #f3f1eab0;
+  background: #080709b0;
+  transition: background 200ms, color 200ms, rotate 200ms;
+}
+.service-list button:is(:hover, :focus-visible) .service-line {
+  background: var(--paper);
+}
+.service-list button:is(:hover, :focus-visible) svg {
+  rotate: 90deg;
+  background: var(--paper);
+  color: #050608;
+}
+.work-link {
+  position: absolute;
+  bottom: 5svh;
+  left: 50%;
+  translate: -50%;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 16px;
+  padding: 0 20px;
+  min-height: 46px;
+  border-radius: 40px;
+  background: #11100f;
+  color: var(--paper);
+  font-size: 0.9rem;
+  white-space: nowrap;
+}
+.work-link:hover { background: var(--paper); color: var(--ink); }
+
+html:has(.service-detail[open]) {
+  overflow: hidden;
+}
+.service-detail {
+  margin: auto;
+  width: min(90vw, 38rem);
+  max-height: 90dvh;
+  padding: clamp(24px, 4vw, 48px);
+  color: var(--paper);
+  background: #0c0c10;
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  overscroll-behavior: contain;
+}
+.service-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.service-detail h3 {
+  margin: 0.65em 0 0.45em;
+  font-size: clamp(2rem, 5vw, 3.75rem);
+  font-weight: 550;
+  line-height: 1;
+  letter-spacing: -0.045em;
+  text-wrap: balance;
+}
+.service-detail > p {
+  color: #d6d4d1;
+  line-height: 1.55;
+}
+.service-detail ul {
+  margin-top: 1.5rem;
+  column-count: 2;
+  column-width: 11rem;
+}
+.service-detail li {
+  padding-block: 0.65em;
+  border-top: 1px solid var(--line);
+  font-size: 0.9rem;
+  break-inside: avoid;
+}
+
+@media (max-aspect-ratio: 1/1), (max-width: 720px) {
+  .moon-journey { --stack-about: 1; }
+  #about {
+    padding-top: 34svh;
+    justify-content: center;
+  }
+  .about-copy { width: min(100%, 34rem); }
+  .chapter-title { font-size: clamp(2.75rem, 12vw, 5.75rem); }
+  .about-copy .chapter-title { margin-block: 0.3em; }
+}
+
+@media (max-aspect-ratio: 3/2), (max-width: 1023px), (max-height: 580px) {
+  #services {
+    --horizon: 1;
+    padding-block: max(calc(var(--bar) + 1rem), 12svh) 26svh;
+  }
+  .service-list {
+    display: block;
+    position: static;
+    margin: clamp(24px, 5svh, 54px) auto 0;
+    max-width: 42rem;
+    border-bottom: 1px solid var(--line);
+  }
+  .service-list li:nth-child(n) {
+    direction: ltr;
+    padding: 0;
+    border-top: 1px solid var(--line);
+  }
+  .service-list button {
+    min-height: clamp(48px, 6.8svh, 76px);
+    font-size: clamp(1.1rem, 4.5vw, 1.7rem);
+  }
+  .service-number {
+    display: inline;
+    font-size: 0.7rem;
+    letter-spacing: 0.08em;
+    color: #c5bfb8;
+  }
+  .service-line { visibility: hidden; flex-basis: 0; }
+  .service-list svg { width: 28px; height: 28px; padding: 5px; }
+}
+@media (prefers-reduced-motion: reduce), (scripting: none) {
+  #about { padding-top: var(--bar); }
+  .about-copy { margin-inline: auto; }
+}
+
+/* Each article leaves a band of sky between the reel and the lunar rim. */
+#work {
+  position: relative;
+  z-index: 1;
+  pointer-events: none;
+}
+.reel-stop {
+  position: relative;
+  --reel-width: min(31vw, 35svh);
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) var(--reel-width);
+  align-items: center;
+  gap: 4vw;
+  min-height: 100dvh;
+  padding: max(var(--bar), 10svh) 16vw 27svh 14vw;
+}
+.reel-copy,
+.reel-stop video {
+  pointer-events: auto;
+}
+.reel-copy { text-shadow: 0 1px 14px #050608; }
+.reel-stop video {
+  width: var(--reel-width);
+  height: auto;
+  aspect-ratio: 9 / 16;
+  background: #080809;
+  border-radius: 12px;
+  box-shadow: 0 0 0 1px var(--line);
+}
+.reel-copy h3 {
+  margin: 0.32em 0;
+  font-size: clamp(2.5rem, 5.4vw, 8rem);
+  font-weight: 500;
+  font-variation-settings: "opsz" 34;
+  letter-spacing: -0.015em;
+  line-height: 1.04;
+  text-wrap: balance;
+}
+.reel-result {
+  color: #d6d4d1;
+  font-size: clamp(1rem, 1.3vw, 1.5rem);
+  text-wrap: balance;
+  line-height: 1.35;
+}
+.reel-result strong {
+  display: block;
+  color: var(--paper);
+  font-size: 1.85em;
+  letter-spacing: -0.04em;
+}
+@media (max-aspect-ratio: 6/5), (max-width: 760px) and (orientation: portrait) {
+  .reel-stop {
+    --reel-width: min(60vw, 25svh);
+    grid-template-columns: 1fr;
+    justify-items: center;
+    align-content: center;
+    gap: 1.6svh;
+    padding: var(--bar) var(--gutter) 21svh;
+  }
+  .reel-copy { width: 100%; }
+  .reel-copy h3 { margin-block: 0.2em; font-size: min(9.5vw, 4rem); }
+  .reel-result strong { display: inline; font-size: 1.25em; }
+  .reel-copy .chapter-link { margin-top: 8px; font-size: 0.88rem; }
+}
+@media (orientation: landscape) and (max-height: 600px) {
+  .reel-stop {
+    --reel-width: min(29vw, 32svh);
+    padding: 14svh 18vw 25svh 8vw;
+  }
+  .reel-copy h3 { font-size: min(7vw, 11svh); margin-block: 0.2em; }
+  .reel-result { font-size: 0.9rem; }
+  .reel-result strong { display: inline; font-size: 1.2em; }
+  .reel-copy .chapter-link { margin-top: 4px; }
+}
+@media (max-width: 580px) and (max-height: 670px) {
+  .reel-stop {
+    --reel-width: min(56vw, 21svh);
+    gap: 2svh;
+    padding-block: var(--bar) 21svh;
+  }
+  .reel-copy h3 { margin-block: 0.2em; font-size: min(9.5vw, 2.25rem); }
+  .reel-copy .chapter-link { margin-top: 0; }
+}

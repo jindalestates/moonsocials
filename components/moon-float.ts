@@ -45,9 +45,11 @@ export function createMoonFloat(wrapper: HTMLElement) {
       rx = Math.sin(phase + 1.2) * 0.8;
     }
     const k = strength;
+    // Settle the framing during the approach to the reel horizon.
+    const weighted = (n: number, unit: string) => `calc(${(n * k).toFixed(3)}${unit} * var(--float-weight, 1))`;
     wrapper.style.transform =
-      `perspective(1800px) translate3d(${(tx * k).toFixed(2)}px,${(ty * k).toFixed(2)}px,0) ` +
-      `rotateX(${(rx * k).toFixed(3)}deg) rotateY(${(ry * k).toFixed(3)}deg)`;
+      `perspective(1800px) translate3d(${weighted(tx, "px")},${weighted(ty, "px")},0) ` +
+      `rotateX(${weighted(rx, "deg")}) rotateY(${weighted(ry, "deg")})`;
   }
 
   function tick(time: number) {

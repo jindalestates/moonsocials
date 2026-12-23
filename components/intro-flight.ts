@@ -6,6 +6,7 @@ import {
   createMoonTexture,
   homeDistance,
   homeFov,
+  moonQuality,
 } from "./moon";
 
 /**
@@ -86,8 +87,9 @@ export async function createFlight(options: {
   const scene = new T.Scene();
   const camera = new T.PerspectiveCamera(START_FOV, 1, 0.05, 100);
   const map = createMoonTexture(atlas);
-  const material = createMoonMaterial(map, atlas.naturalWidth, atlas.naturalHeight);
-  const body = createMoonBody(material);
+  const { lightweight } = moonQuality(renderer);
+  const material = createMoonMaterial(map, atlas.naturalWidth, atlas.naturalHeight, lightweight);
+  const body = createMoonBody(material, lightweight);
   scene.add(body.axis);
 
   // Stars on one canvas: each has a fixed direction and a depth layer.

@@ -3,6 +3,7 @@
 import { useEffect, useRef } from "react";
 import { createMoon } from "./moon";
 import { createMoonFloat } from "./moon-float";
+import { createMoonJourney } from "./moon-journey";
 import MoonOrbit from "./moon-orbit";
 
 export default function Hero() {
@@ -11,6 +12,7 @@ export default function Hero() {
 
   useEffect(() => createMoon(moonHost.current!), []);
   useEffect(() => createMoonFloat(moonFloat.current!), []);
+  useEffect(() => createMoonJourney(moonFloat.current!), []);
 
   return (
     <section className="scene" aria-labelledby="hero-title">

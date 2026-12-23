@@ -22,7 +22,7 @@ export default function Navigation() {
     };
   }, []);
 
-  // Only Contact leads anywhere; the other tabs are shown but inactive.
+  // Use native fragment navigation to keep the same moon mounted.
   const items = navigation.map(([id, label], i) => {
     const content = (
       <>
@@ -30,18 +30,17 @@ export default function Navigation() {
         <span>{label}</span>
       </>
     );
-    if (id === "home")
+    if (id !== "contact")
       return (
-        <Link
+        <a
           key={id}
-          href="/"
-          aria-current={path === "/" ? "page" : undefined}
+          href={`/#${id === "home" ? "main" : id}`}
           onClick={() => menu.current?.close()}
         >
           {content}
-        </Link>
+        </a>
       );
-    return id === "contact" ? (
+    return (
       <Link
         key={id}
         href="/contact"
@@ -50,10 +49,6 @@ export default function Navigation() {
       >
         {content}
       </Link>
-    ) : (
-      <a key={id} aria-disabled="true" aria-current={id === "home" && path === "/" ? "page" : undefined}>
-        {content}
-      </a>
     );
   });
   return (
@@ -77,7 +72,7 @@ export default function Navigation() {
           <Menu />
         </button>
       </div>
-      <dialog id="menu" ref={menu} aria-label="Site menu">
+      <dialog id="menu" ref={menu} aria-label="Site menu" data-lenis-prevent="">
         <div className="gutter dialog-bar">
           <Wordmark />
           <button

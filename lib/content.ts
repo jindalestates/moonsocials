@@ -252,6 +252,8 @@ export const founder = {
 
 export const navigation = [
   ["home", "Home"],
+  ["about", "About us"],
+  ["services", "Services"],
   ["work", "Work"],
   ["contact", "Contact"],
 ];
