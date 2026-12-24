@@ -9,7 +9,7 @@ import { reelEntry, reelMotion, smoothScroll } from "./smooth-scroll";
  *   wheel stream, so one long swipe never skips several reels.
  * - At the first and last reel, a gesture that points out of the showcase
  *   scrolls normally, so the page above and below stays reachable.
- * - The moon's crater camera follows the scroll position, so it animates
+ * - The galaxy camera follows the scroll position, so it animates
  *   with every page.
  */
 const GESTURE_GAP_MS = 220;
@@ -22,6 +22,7 @@ export function createReelPaging(work: HTMLElement) {
   let stops: number[] = [];
   let lastWheel = -Infinity;
   let lastDelta = 0;
+  let destination: number | null = null;
   let touch: { y: number; start: number; target: number | null; decided: boolean } | null = null;
 
   function measure() {
@@ -51,15 +52,24 @@ export function createReelPaging(work: HTMLElement) {
     return previous ?? null;
   }
 
-  function go(top: number) {
+  function go(top: number, pace = 1) {
     const lenis = smoothScroll.lenis;
-    if (!lenis || lenis.isLocked || lenis.isStopped) return;
+    if (!lenis || lenis.isStopped) return;
+    if (lenis.isLocked) {
+      // Ignore repeated momentum but let a deliberate reversal retrace the
+      // flight from the current frame, without finishing the outgoing move.
+      if (destination === null || (destination - window.scrollY) * (top - window.scrollY) >= 0) return;
+    }
+    // A native anchor jump or scrollbar drag can land between Lenis frames.
+    if (lenis.isLocked || Math.abs(lenis.animatedScroll - window.scrollY) > 1) lenis.reset();
     const distance = Math.abs(window.scrollY - top) / window.innerHeight;
     const motion = window.scrollY < stops[0] - 2 ? reelEntry : reelMotion;
+    destination = top;
     lenis.scrollTo(top, {
       easing: motion.easing,
-      duration: motion.duration * Math.sqrt(Math.min(1, distance)),
+      duration: motion.duration * Math.sqrt(Math.min(1, distance)) * pace,
       lock: true,
+      onComplete: () => { destination = null; },
     });
   }
 
@@ -75,17 +85,21 @@ export function createReelPaging(work: HTMLElement) {
     const gap = now - lastWheel;
     // A busy graphics thread can deliver the tail of one trackpad flick
     // after the page has settled. Ignore that declining tail, not reversals.
-    const tail = gap < 1100 && Math.sign(event.deltaY) === Math.sign(lastDelta)
+    const continuing = Math.sign(event.deltaY) === Math.sign(lastDelta);
+    const tail = gap < 1100 && continuing
       && Math.abs(event.deltaY) < Math.abs(lastDelta) * 0.55;
     lastWheel = now;
     lastDelta = event.deltaY;
-    if (tail || gap < GESTURE_GAP_MS) return;
-    go(target);
+    if (tail || (continuing && gap < GESTURE_GAP_MS)) return;
+    // A light wheel gesture leaves more time to see the stars pass. Keep
+    // the same camera route and one reel per gesture for a fast flick.
+    const pixels = Math.abs(event.deltaY) * (event.deltaMode === 1 ? 16 : event.deltaMode === 2 ? window.innerHeight : 1);
+    go(target, 1 + 0.22 * Math.max(0, 1 - pixels / 100));
   }
 
   function onKey(event: KeyboardEvent) {
     if (event.altKey || event.ctrlKey || event.metaKey || blocked(event.target)) return;
-    const el = event.target as Element | null;
+    const el = event.target instanceof Element ? event.target : null;
     const typing = el?.closest("input, textarea, select, [contenteditable], video, button, a");
     let direction: 1 | -1 | 0 = 0;
     if (event.key === "ArrowDown" || event.key === "PageDown") direction = 1;
@@ -117,7 +131,7 @@ export function createReelPaging(work: HTMLElement) {
     }
     if (touch.target === null || !event.cancelable) return;
     event.preventDefault();
-    // Inside Work, scrub both the phone and the terrain under the finger.
+    // Inside Work, scrub the phone and camera under the finger.
     // Keep the separate entry animation from Services on release.
     if (touch.start < stops[0] - 2) return;
     const distance = touch.target - touch.start;

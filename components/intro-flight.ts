@@ -7,6 +7,7 @@ import {
   homeDistance,
   homeFov,
   moonQuality,
+  moonRenderer,
 } from "./moon";
 
 /**
@@ -69,12 +70,7 @@ export async function createFlight(options: {
   compact: boolean;
 }): Promise<Flight> {
   const { moonCanvas, starCanvas, hero, sky, compact } = options;
-  const renderer = new T.WebGLRenderer({
-    canvas: moonCanvas,
-    alpha: true,
-    antialias: false,
-    powerPreference: "high-performance",
-  });
+  const renderer = moonRenderer(moonCanvas, "high-performance");
   renderer.setClearColor(0x000000, 0);
   const context = starCanvas.getContext("2d");
   if (!context) throw new Error("No 2D canvas");

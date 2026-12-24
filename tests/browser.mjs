@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { mkdir } from "node:fs/promises";
 import { chromium } from "playwright";
+import sharp from "sharp";
 
 const url = process.env.TEST_URL || "http://127.0.0.1:3001";
 const output = "qa-output";
@@ -44,6 +45,9 @@ async function checkWidth([width, height]) {
     assert.equal(await page.locator("h1").count(), 1);
     assert.equal(await page.locator("#work video").count(), 6);
     await page.locator("#work").evaluate((el) => el.scrollIntoView({ behavior: "instant" }));
+    await page.locator(".reel-universe").waitFor({ state: "visible" });
+    assert.equal(await page.locator(".reel-universe[data-quality]").count(), 0);
+    assert.equal(await page.locator(".reel-universe canvas").isVisible(), false);
     assert.ok(await page.locator("#work video").evaluateAll((videos) => videos.every((v) => v.paused)));
     assert.equal(await page.locator(".moon-host").getAttribute("inert"), null);
     await page.evaluate(() => window.scrollTo({ top: 0, behavior: "instant" }));
@@ -81,13 +85,18 @@ try {
 
   await page.waitForFunction(() => sessionStorage.getItem("moon-intro") && !document.documentElement.dataset.intro);
   const moon = page.locator(".moon-host");
+  const sky = page.locator(".reel-universe");
   await moon.locator("canvas").waitFor();
+  assert.equal(await sky.isVisible(), false);
+  assert.ok(await page.locator("#about").evaluate(el => el.offsetTop > innerHeight * 1.2),
+    "the opening camera has extra scroll distance");
   const home = await moon.boundingBox();
   const jump = (target) => target.evaluate((el) => el.scrollIntoView({ behavior: "instant" }));
   for (const id of ["#about", "#services"]) {
     await jump(page.locator(id));
     await page.waitForFunction((id) => document.querySelector(id).style.getPropertyValue("--reveal") === "1", id);
     assert.ok((await moon.boundingBox()).x < home.x);
+    assert.equal(await sky.isVisible(), false, "the original moon and sky stay through Services");
   }
   await page.locator(".service-list button").first().click();
   await page.locator(".service-detail[open]").waitFor();
@@ -101,32 +110,32 @@ try {
   assert.equal(await phone.count(), 1);
   assert.equal(await phone.locator("video[controls]").count(), 0);
   let frame;
+  const views = [];
   for (const i of [0, 1, 2, 3, 4, 5, 0]) {
     await jump(stops.nth(i));
     await page.waitForFunction((index) => {
       const moon = document.querySelector(".moon-host");
       const videos = [...document.querySelectorAll("#work video")];
-      return moon.inert && Number(moon.style.getPropertyValue("--focus")) > 0.99
+      const universe = document.querySelector(".reel-universe[data-quality]");
+      return moon.inert && universe && getComputedStyle(universe.querySelector("canvas")).opacity === "1"
         && videos.every((v, i) => i === index ? !v.inert && !v.paused && v.readyState >= 2 : v.inert && v.paused);
     }, i);
-    const { x, y } = await moon.evaluate((el) => {
-      const rect = el.getBoundingClientRect();
-      return {
-        x: rect.left + parseFloat(el.style.getPropertyValue("--crater-x")),
-        y: rect.top + parseFloat(el.style.getPropertyValue("--crater-y")),
-      };
-    });
+    assert.equal(await moon.isVisible(), false);
+    assert.equal(await page.locator(".space-sky").isVisible(), false);
+    assert.equal(await sky.evaluate(el => getComputedStyle(el).pointerEvents), "none");
+    // Sample the unobstructed sky between the type and phone. Compare broad
+    // light patterns so a little star twinkle never affects the result.
+    const image = await page.screenshot({clip: { x: 360, y: 365, width: 275, height: 206 }});
+    views.push(await sharp(image).resize(24, 18).greyscale().raw().toBuffer());
     const video = await phone.boundingBox();
     frame ??= video;
     assert.deepEqual(video, frame, "the phone stays fixed across reels");
-    assert.ok(Math.abs(x - video.x - video.width / 2) < 2, `crater ${i + 1} beneath the reel`);
-    const overlap = video.y + video.height - 640 * 0.745;
-    assert.ok(overlap > 15 && y > video.y + video.height && y < 640,
-      "the reel extends over the rim and leaves the crater visible");
-    assert.ok(await page.locator("#work").evaluate((work) =>
-      Number(getComputedStyle(work).zIndex) > Number(getComputedStyle(document.querySelector(".scene")).zIndex)),
-      "the active reel sits in front of the moon");
   }
+  const difference = (a, b) => a.reduce((sum, value, i) => sum + Math.abs(value - b[i]), 0) / a.length;
+  for (let i = 1; i < views.length; i++) {
+    assert.ok(difference(views[i], views[i - 1]) > 6, `a new view at stop ${i + 1}`);
+  }
+  assert.ok(difference(views[0], views.at(-1)) < 5, "returning to the first reel restores its galaxy");
   await phone.locator(".reel-playback").click();
   await page.mouse.move(540, 320);
   await page.waitForFunction(() => document.querySelector(".reel-feed video").paused);
@@ -154,9 +163,14 @@ try {
   await jump(page.locator("#main"));
   await page.waitForFunction(() => !document.querySelector(".moon-float").style.translate);
   assert.equal(await moon.getAttribute("inert"), null);
-  const returned = await moon.boundingBox();
-  assert.ok(Math.abs(returned.x - home.x) < 1 && Math.abs(returned.y - home.y) < 1,
-    `moon returned to ${returned.x},${returned.y} from ${home.x},${home.y}`);
+  assert.equal(await sky.isVisible(), false);
+  assert.equal(await page.locator(".space-sky").isVisible(), true);
+  // The pointer effect sleeps in Work. Give it time to ease back to the
+  // neutral cursor after the scroll-driven part of the return is complete.
+  await page.waitForFunction(({ x, y }) => {
+    const returned = document.querySelector(".moon-host").getBoundingClientRect();
+    return Math.abs(returned.x - x) < 1 && Math.abs(returned.y - y) < 1;
+  }, home, { timeout: 3000 });
 
   // A held swipe must move both layers before release, even when reversed.
   const input = await page.context().newCDPSession(page);
@@ -175,22 +189,69 @@ try {
       const feed = document.querySelector(".reel-feed");
       const progress = -stop.getBoundingClientRect().top / stop.offsetHeight;
       const offset = -new DOMMatrix(getComputedStyle(feed).transform).m42 / feed.offsetHeight;
-      const focus = Number(document.querySelector(".moon-host").style.getPropertyValue("--focus"));
       return Math.abs(progress - target) < 0.002 && Math.abs(offset - progress) < 0.003
-        && Math.abs(focus - Math.cos(Math.PI * progress) ** 2) < 0.001;
+        && !!document.querySelector(".reel-universe[data-quality]");
     }, (700 - y) / 844);
   }
   await touch("touchEnd");
   await page.waitForFunction(() => {
-    const moon = document.querySelector(".moon-host");
     return Math.abs(document.querySelectorAll(".reel-stop")[1].getBoundingClientRect().top) < 1
-      && moon.style.getPropertyValue("--focus") === "1"
+      && document.querySelector(".reel-feed video:nth-child(2)").inert === false
       && !document.documentElement.classList.contains("lenis-locked");
   });
   await input.detach();
+  for (const [width, height] of [[844, 390], [320, 568]]) {
+    await page.setViewportSize({ width, height });
+    await page.waitForFunction((w) => {
+      const stop = document.querySelectorAll(".reel-stop")[1];
+      return document.querySelector(".reel-universe canvas").clientWidth === w
+        && Math.abs(stop.getBoundingClientRect().top) < 1
+        && !document.querySelector(".reel-feed video:nth-child(2)").inert;
+    }, width);
+    const caption = await page.locator(".reel-copy").boundingBox();
+    const device = await phone.boundingBox();
+    assert.ok(Math.max(device.x - caption.x - caption.width, device.y - caption.y - caption.height) > 8,
+      "the phone and caption remain separated after rotation");
+  }
+  await jump(stops.last());
+  await page.waitForFunction(() => !document.querySelector(".reel-feed video:last-child").inert);
+  for (const reducedMotion of ["reduce", "no-preference"]) {
+    await page.emulateMedia({ reducedMotion });
+    await page.waitForFunction((reduce) => {
+      const last = document.querySelector(".reel-stop:last-child");
+      const video = document.querySelector(".reel-feed video:last-child");
+      const live = document.querySelector(".reel-universe[data-quality]");
+      return !video.inert && Math.abs(last.getBoundingClientRect().top) < 1
+        && (reduce ? !live && video.paused : !!live);
+    }, reducedMotion === "reduce");
+  }
+  await page.close();
+
+  const fallback = await browser.newPage({viewport: {width: 390, height: 844}});
+  watch(fallback);
+  await fallback.addInitScript(() => {
+    const getContext = HTMLCanvasElement.prototype.getContext;
+    HTMLCanvasElement.prototype.getContext = function (kind, ...args) {
+      return kind.includes("webgl") ? null : getContext.call(this, kind, ...args);
+    };
+  });
+  await fallback.goto(url + "/#work");
+  await fallback.locator(".reel-playback").waitFor();
+  assert.equal(await fallback.locator(".reel-universe[data-quality]").count(), 0);
+  assert.ok(await fallback.locator(".reel-universe").evaluate(el =>
+    getComputedStyle(el).backgroundImage.includes("preview-tall.webp")));
+  const nextLink = fallback.locator(".reel-copy .chapter-link");
+  const nextHash = await nextLink.getAttribute("href");
+  await nextLink.click();
+  await fallback.waitForFunction(() => !document.querySelector(".reel-feed video:nth-child(2)").inert);
+  await fallback.waitForFunction((hash) => location.hash === hash, nextHash);
+  await fallback.reload();
+  await fallback.waitForFunction(() => !document.querySelector(".reel-feed video:nth-child(2)").inert);
+  assert.equal(await fallback.locator(".reel-universe[data-quality]").count(), 0);
+  await fallback.close();
 
   assert.deepEqual(errors, []);
-  console.log("Passed intro, services, crater tour, playback, return, touch sync and console checks");
+  console.log("Passed intro, services, space flight, playback, return, touch, WebGL fallback and console checks");
 } finally {
   await browser.close();
 }

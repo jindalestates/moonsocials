@@ -1,5 +1,5 @@
-// Each reel advances 140 rows (16.4°) north on the 3072 × 1536 grid.
-// Rebuild the matching terrain with scripts/crater-light.mjs after edits.
+// Display order for the phone and the flight in components/universe/route.ts.
+// Only the offline crater-light script still uses the old atlas coordinates.
 export const reelTour = [
   { slug: "disney-snow", x: 280, y: 884 },
   { slug: "nne-farah", x: 296, y: 744 },

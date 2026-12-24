@@ -6,6 +6,7 @@ import { ArrowDown, ArrowUp } from "lucide-react";
 import { numberLabel, reels } from "@/lib/content";
 import { reelTour } from "@/lib/reel-tour";
 import Device from "./reel-device";
+import { smoothScroll } from "./smooth-scroll";
 
 const reelCounter = localFont({
   src: "../node_modules/@fontsource-variable/dm-sans/files/dm-sans-latin-wght-normal.woff2",
@@ -40,9 +41,12 @@ export default function ReelSequence() {
     // changes the viewport height. Only update React when a stop changes.
     let start = 0;
     let step = 0;
+    let measuredReduced = reduced.matches;
     let previous: number | null = null;
     function update() {
-      if (!step) return;
+      // The shorter reduced-motion page can clamp scrollY and send a scroll
+      // event before the media-query change. Never use the old stops for it.
+      if (!step || measuredReduced !== reduced.matches) return;
       const position = (window.scrollY - start) / step;
       const current = Math.round(position);
       // The camera moves the feed during animated swipes. With motion
@@ -57,18 +61,29 @@ export default function ReelSequence() {
       setActive(next);
     }
     function measure() {
+      const oldStart = start, oldStep = step;
+      measuredReduced = reduced.matches;
       start = work.getBoundingClientRect().top + window.scrollY;
       step = stops[0].getBoundingClientRect().height;
+      // Rotating a phone can move the last stop above the old scroll offset.
+      // Keep the current video and its camera shot through that reflow. The
+      // browser toolbar alone does not change the small-viewport stops.
+      if (previous !== null && (step !== oldStep || Math.abs(start - oldStart) > 2)) {
+        window.scrollTo({ top: start + previous * step, behavior: "instant" });
+        smoothScroll.lenis?.reset();
+      }
       update();
     }
     const resize = new ResizeObserver(measure);
     resize.observe(document.body);
     resize.observe(work);
     measure();
-    reduced.addEventListener("change", update);
+    reduced.addEventListener("change", measure);
+    window.addEventListener("resize", measure);
     window.addEventListener("scroll", update, { passive: true });
     return () => {
-      reduced.removeEventListener("change", update);
+      reduced.removeEventListener("change", measure);
+      window.removeEventListener("resize", measure);
       window.removeEventListener("scroll", update);
       resize.disconnect();
     };

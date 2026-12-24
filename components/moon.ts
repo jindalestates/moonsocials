@@ -7,29 +7,13 @@ export const homeDistance = 1 / Math.sin(T.MathUtils.degToRad(homeFov / 2));
 export const spinRate = Math.PI / 80;
 export const atlasUrl = "/bg/moon-atlas-preview.webp";
 
-export type CraterView = {
-  focus: number;
-  mix: number;
-  zoom: number;
-  distance: number;
-  projectedRadius: number;
-  offsetX: number;
-  margin: number;
-  pitch: number;
-  longitude: number;
-  // The atlas fallback uses the same surface point and projected position.
-  u: number;
-  v: number;
-  screenY: number;
-};
-
 export type MoonControls = {
   /** Resolves once the texture is on the GPU and the first frame has drawn. */
   ready: Promise<boolean>;
   getLongitude(): number;
   /** Set the rotation and draw straight away (used by the intro hand-off). */
   setLongitude(value: number): void;
-  setCrater(view: CraterView | null): void;
+  setHidden(hidden: boolean): void;
 };
 export const moonControls = new WeakMap<HTMLElement, MoonControls>();
 
@@ -46,20 +30,12 @@ export function createMoonMaterial(map: T.Texture, width: number, height: number
     uniforms: {
       photo: { value: map },
       pixel: { value: new T.Vector2(1 / width, 1 / height) },
-      terrain: { value: null },
-      preview: { value: null },
-      refinement: { value: 0 },
-      elevation: { value: null },
-      displacement: { value: 0 },
-      relief: { value: 0 },
     },
     vertexShader: `
       #if __VERSION__ < 300
         #define textureLod texture2DLod
       #endif
       uniform sampler2D photo;
-      uniform sampler2D elevation;
-      uniform float displacement;
       varying vec2 atlas;
       varying vec3 eyeNormal;
       varying vec3 toCamera;
@@ -71,26 +47,14 @@ export function createMoonMaterial(map: T.Texture, width: number, height: number
         vec3 surface = position;
         #ifndef BAKED_RELIEF
           float detail = textureLod(photo, atlas, 0.).g - textureLod(photo, atlas, 3.).g;
-          surface += normal * clamp(detail * .006, -.002, .002) * (1. - displacement);
+          surface += normal * clamp(detail * .006, -.002, .002);
         #endif
-        if (displacement > 0.) {
-          vec2 st = vec2(fract(atlas.x) * 4., (atlas.y - 1./3.) * 1.5);
-          vec2 edge = min(st, 1. - st);
-          float weight = smoothstep(0., .065, min(edge.x, edge.y));
-          float metres = textureLod(elevation, st, 0.).r * 32000. - 24000.;
-          surface += normal * (metres / 1737400.) * weight * displacement;
-        }
         vec4 eye = modelViewMatrix * vec4(surface,1.);
         toCamera = -eye.xyz;
         gl_Position = projectionMatrix * eye;
       }`,
     fragmentShader: `
       uniform sampler2D photo;
-      uniform sampler2D terrain;
-      uniform sampler2D preview;
-      uniform float refinement;
-      uniform float relief;
-      uniform float displacement;
       uniform vec2 pixel;
       varying vec2 atlas;
       varying vec3 eyeNormal;
@@ -116,27 +80,10 @@ export function createMoonMaterial(map: T.Texture, width: number, height: number
         vec3 diffuse = texture2D(photo,uv).rgb;
         vec3 earthshine = vec3(.042,.058,.094) * (.8 + .2*n.y);
         vec3 color = diffuse * (earthshine + 1.24 * key);
-        if (relief > 0.) {
-          // The baked terrain covers the first quarter of the atlas in U
-          // and the northern two thirds in latitude.
-          vec2 st = vec2(fract(uv.x) * 4., (uv.y - 1./3.) * 1.5);
-          vec2 edge = min(st, 1. - st);
-          float fade = smoothstep(0., .06, min(edge.x, edge.y));
-          float shade = texture2D(terrain, st, -.55).r;
-          if (refinement < 1.) shade = mix(texture2D(preview, st).r, shade, refinement);
-          shade = mix(.24 * diffuse.r, shade, fade);
-          // Low sunlight leaves the near side in shadow. The ridges catch
-          // pale blue light and the floor retains a little cool earthshine.
-          float view = dot(normalize(eyeNormal), normalize(toCamera));
-          float falloff = 1. - .75 * smoothstep(.18, .48, view);
-          vec3 cold = mix(vec3(.16,.25,.34), vec3(.32,.43,.52), shade);
-          vec3 ground = vec3(.003,.004,.006) + cold * pow(shade, 1.35) * falloff;
-          color = mix(color, ground, relief);
-        }
         // Use the viewing angle for a soft subpixel limb without a full
         // multisampled framebuffer, even as the intro camera approaches.
         float edge = dot(normalize(eyeNormal), normalize(toCamera));
-        float alpha = smoothstep(0., max(fwidth(edge), .012), edge + displacement * .1);
+        float alpha = smoothstep(0., max(fwidth(edge), .012), edge);
         gl_FragColor=vec4(color, alpha);
         #include <colorspace_fragment>
         gl_FragColor.rgb *= alpha;
@@ -151,27 +98,6 @@ export function createMoonBody(material: T.Material, lightweight = false) {
   axis.rotation.z = axialTilt;
   axis.add(mesh);
   return { axis, mesh };
-}
-
-// Concentrate vertices on the quarter of the sphere crossed by the tour.
-// Retain the rest of the sphere for the continuous turn out of Services.
-function craterGeometry(lightweight: boolean) {
-  const geometry = new T.SphereGeometry(1, lightweight ? 320 : 560, lightweight ? 240 : 416);
-  const { position, normal, uv } = geometry.attributes;
-  for (let i = 0; i < uv.count; i++) {
-    const u = uv.getX(i);
-    const v = uv.getY(i);
-    const longitude = u < 0.375 ? 2 * u : 0.75 + (u - 0.375) * 0.4;
-    const azimuth = longitude * Math.PI * 2;
-    const polar = (1 - v) * Math.PI;
-    const x = -Math.cos(azimuth) * Math.sin(polar);
-    const y = Math.cos(polar);
-    const z = Math.sin(azimuth) * Math.sin(polar);
-    uv.setX(i, longitude);
-    position.setXYZ(i, x, y, z);
-    normal.setXYZ(i, x, y, z);
-  }
-  return geometry;
 }
 
 export function createMoonTexture(image: HTMLImageElement) {
@@ -197,17 +123,26 @@ export function moonQuality(renderer?: T.WebGLRenderer) {
   return { software, constrained, lightweight, maxTexture, largeMap };
 }
 
+// Probe the context before constructing a renderer. A blocked WebGL context
+// is a supported configuration with a CSS moon and a still galaxy.
+export function moonRenderer(canvas: HTMLCanvasElement, powerPreference: WebGLPowerPreference = "default") {
+  const options: WebGLContextAttributes = { alpha: true, antialias: false, powerPreference };
+  const webgl2 = canvas.getContext("webgl2", options);
+  const context = webgl2 ?? canvas.getContext("webgl", options);
+  if (!context) throw new Error("WebGL unavailable");
+  return new T.WebGLRenderer({ canvas, context, alpha: true, powerPreference });
+}
+
 export function createMoon(container: HTMLButtonElement) {
   let renderer: T.WebGLRenderer | undefined;
   try {
-    renderer = new T.WebGLRenderer({ alpha: true });
+    renderer = moonRenderer(document.createElement("canvas"));
   } catch {
     // The CSS atlas still responds to dragging without WebGL.
   }
 
   const scene = new T.Scene();
   const camera = new T.PerspectiveCamera(homeFov, 1, 0.1, 10);
-  const orbitAxis = new T.Vector3(Math.cos(axialTilt), Math.sin(axialTilt), 0);
   camera.position.z = homeDistance;
   const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)");
   const { software, constrained, lightweight, maxTexture, largeMap } = moonQuality(renderer);
@@ -217,9 +152,7 @@ export function createMoon(container: HTMLButtonElement) {
   let ready = false;
   let frame = 0;
   let longitude = 0;
-  let crater: CraterView | null = null;
-  let entryLongitude = 0;
-  let turnOffset = 0;
+  let hidden = false;
   // Dragging sets a target; the rendered offset eases towards it.
   let manualOffset = 0;
   let manualTarget = 0;
@@ -228,14 +161,6 @@ export function createMoon(container: HTMLButtonElement) {
   if (!renderer) resolveReady(false);
 
   let material: T.ShaderMaterial | undefined;
-  let terrain: T.Texture | undefined;
-  let preview: T.Texture | undefined;
-  let elevation: T.Texture | undefined;
-  let detailed: T.SphereGeometry | undefined;
-  let globe: T.SphereGeometry | undefined;
-  let lightReady = 0;
-  let heightReady = 0;
-  let settling = 0;
   let body: ReturnType<typeof createMoonBody> | undefined;
   let map: T.Texture | undefined;
   let upgrading = false;
@@ -276,14 +201,10 @@ export function createMoon(container: HTMLButtonElement) {
       if (disposed || !renderer) return;
       map = createMoonTexture(atlas);
       material = createMoonMaterial(map, atlas.naturalWidth, atlas.naturalHeight, lightweight);
-      material.uniforms.terrain.value = terrain ?? null;
       body = createMoonBody(material, lightweight);
-      globe = body.mesh.geometry;
       scene.add(body.axis);
       renderer.domElement.setAttribute("aria-hidden", "true");
       container.append(renderer.domElement);
-      container.style.removeProperty("clip-path");
-      container.style.removeProperty("background-size");
       // Upload and compile now, so nothing stalls later (or mid-intro).
       renderer.initTexture(map);
       renderer.compile(scene, camera);
@@ -299,94 +220,26 @@ export function createMoon(container: HTMLButtonElement) {
 
   function render() {
     if (!renderer || !body || !material) return;
-    const closeup = crater ? T.MathUtils.smoothstep(crater.mix, 0.15, 0.86) : 0;
-    // If a visitor jumps straight to Work, gently resolve late textures.
-    const now = performance.now();
-    const lighting = terrain ? T.MathUtils.smoothstep(now, lightReady, lightReady + 460) : 0;
-    const heightMix = elevation ? T.MathUtils.smoothstep(now, heightReady, heightReady + 460) : 0;
-    if (closeup && !settling && ((terrain && lighting < 1) || (elevation && heightMix < 1))) {
-      settling = requestAnimationFrame(() => {
-        settling = 0;
-        render();
-      });
-    }
-    material.uniforms.preview.value = preview ?? null;
-    material.uniforms.refinement.value = preview ? lighting : 1;
-    material.uniforms.relief.value = closeup * (preview ? 1 : lighting);
-    material.uniforms.elevation.value = elevation ?? null;
-    material.uniforms.displacement.value = closeup * Math.min(lighting, heightMix);
-    if (globe) body.mesh.geometry = crater && detailed ? detailed : globe;
-    body.mesh.rotation.y = crater
-      ? T.MathUtils.lerp(entryLongitude, crater.longitude + turnOffset, 1 - (1 - crater.mix) ** 2)
-      : longitude + manualOffset;
-    // During a close-up, most of the virtual sphere is below the fold.
-    // Shade only the visible top strip, with a small margin for parallax.
-    if (crater) {
-      const hidden = Math.floor(height * 0.48 * crater.mix);
-      renderer.setScissor(0, hidden, width, height - hidden);
-      renderer.setScissorTest(true);
-    }
+    body.mesh.rotation.y = longitude + manualOffset;
     renderer.render(scene, camera);
-    if (crater) renderer.setScissorTest(false);
   }
 
-  // Keep the extra terrain download off the intro's critical path.
-  const loadTerrain = new IntersectionObserver((entries) => {
-    if (!entries.some((entry) => entry.isIntersecting)) return;
-    loadTerrain.disconnect();
-    const url = largeMap ? "/bg/crater-light-hd.webp" : "/bg/crater-light.webp";
-    const loader = new T.TextureLoader();
-    loader.load("/bg/crater-preview.webp", (texture) => {
-      if (disposed || terrain) {
-        texture.dispose();
-        return;
-      }
-      texture.format = T.RedFormat;
-      preview = texture;
-      if (crater) render();
-    });
-    loader.load("/bg/crater-height.webp", (texture) => {
-      if (disposed) {
-        texture.dispose();
-        return;
-      }
-      texture.format = T.RedFormat;
-      texture.generateMipmaps = false;
-      texture.minFilter = T.LinearFilter;
-      elevation = texture;
-      detailed = craterGeometry(lightweight);
-      renderer?.initTexture(texture);
-      heightReady = performance.now();
-      if (crater) render();
-    });
-    loader.load(url, (texture) => {
-      if (disposed) {
-        texture.dispose();
-        return;
-      }
-      // Only the scalar lighting term is sampled, no colour channels.
-      if (renderer?.capabilities.isWebGL2) texture.format = T.RedFormat;
-      if (renderer) {
-        texture.anisotropy = Math.min(8, renderer.capabilities.getMaxAnisotropy());
-        renderer.initTexture(texture);
-      }
-      terrain = texture;
-      lightReady = performance.now();
-      if (material) material.uniforms.terrain.value = texture;
-      if (crater) render();
-    });
-  }, { rootMargin: "180% 0px" });
-  const work = document.getElementById("work");
-  if (renderer && work) loadTerrain.observe(work);
+  function setHidden(value: boolean) {
+    if (value === hidden) return;
+    hidden = value;
+    container.inert = hidden;
+    lastTime = 0;
+    if (!hidden) wake();
+  }
 
   function wake() {
-    if (!disposed && !document.hidden && !frame) frame = requestAnimationFrame(draw);
+    if (!disposed && !hidden && !document.hidden && !frame) frame = requestAnimationFrame(draw);
   }
 
   function draw(time: number) {
     frame = 0;
     // The intro renders its own moon; this one waits until it hands over.
-    if (introActive() || crater) {
+    if (introActive() || hidden) {
       lastTime = 0;
       return;
     }
@@ -413,71 +266,9 @@ export function createMoon(container: HTMLButtonElement) {
     wake();
   }
 
-  let diameter = 0;
-  let width = 0;
-  let height = 0;
-
-  function frameCrater(view: CraterView) {
-    camera.quaternion.setFromAxisAngle(orbitAxis, view.pitch);
-    camera.position.set(0, 0, view.distance).applyQuaternion(camera.quaternion);
-    camera.zoom = view.zoom;
-    // Crop the top of the projected sphere into a wide strip. Moving the
-    // projection centre down by the added radius keeps the horizon still.
-    // Leave headroom above the ideal sphere for mountains on the skyline.
-    const { margin, offsetX } = view;
-    camera.setViewOffset(width, diameter, -offsetX, (1 - view.projectedRadius) * diameter / 2 - margin, width, height);
-    container.style.setProperty("--crater-x", `${width / 2 + offsetX}px`);
-    container.style.setProperty("--crater-y", `${view.screenY * diameter + margin}px`);
-    container.style.setProperty("--focus", String(view.focus));
-    if (!ready) {
-      const size = 3 * diameter * view.projectedRadius;
-      const homeU = 0.5 - entryLongitude * 2 / (3 * Math.PI);
-      const targetU = view.u + Math.round(homeU - 0.24);
-      const x = width / 2 + offsetX - T.MathUtils.lerp(homeU, targetU, view.mix) * size;
-      const y = margin + T.MathUtils.lerp(0.5, view.screenY, view.mix) * diameter
-        - T.MathUtils.lerp(0.5, view.v, view.mix) * size / 2;
-      container.style.backgroundSize = `cover, ${size}px ${size / 2}px`;
-      container.style.backgroundPosition = `center, ${x}px ${y}px`;
-      const radius = diameter * view.projectedRadius / 2;
-      container.style.clipPath = `circle(${radius}px at ${width / 2 + offsetX}px ${radius + margin}px)`;
-    }
-  }
-
-  function setCrater(view: CraterView | null) {
-    if (!view && !crater) return;
-    if (view && crater && view.distance === crater.distance && view.zoom === crater.zoom && view.longitude === crater.longitude
-        && view.pitch === crater.pitch && view.mix === crater.mix
-        && view.offsetX === crater.offsetX && view.margin === crater.margin) return;
-    const changeFrame = !!view !== !!crater;
-    if (view && !crater) {
-      entryLongitude = longitude + manualOffset;
-      turnOffset = Math.round((entryLongitude - view.longitude) / (2 * Math.PI)) * 2 * Math.PI;
-    }
-    crater = view;
-    if (changeFrame) {
-      container.inert = !!view;
-      container.toggleAttribute("data-crater", !!view);
-      resize();
-    }
-    if (view) {
-      frameCrater(view);
-    } else {
-      camera.quaternion.identity();
-      camera.position.set(0, 0, homeDistance);
-      camera.aspect = 1;
-      camera.zoom = 1;
-      camera.clearViewOffset();
-      container.style.removeProperty("clip-path");
-      container.style.removeProperty("background-size");
-      lastTime = 0;
-      wake();
-    }
-    if (ready) render();
-  }
-
   moonControls.set(container, {
     ready: readyPromise,
-    setCrater,
+    setHidden,
     getLongitude: () => longitude,
     setLongitude(value) {
       longitude = value;
@@ -497,17 +288,15 @@ export function createMoon(container: HTMLButtonElement) {
   introWatch.observe(document.documentElement, { attributes: true, attributeFilter: ["data-intro"] });
 
   function resize() {
-    width = container.clientWidth;
-    height = container.clientHeight;
-    diameter = container.parentElement!.clientWidth;
+    const width = container.clientWidth;
+    const height = container.clientHeight;
     if (!renderer || !width || !height) return;
-    const limit = software ? (crater ? 1366 : 1024) : largeMap ? 3840 : 2048;
+    const limit = software ? 1024 : largeMap ? 3840 : 2048;
     renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2, limit / Math.max(width, height)));
     renderer.setSize(width, height, false);
   }
   function refreshSize() {
     resize();
-    if (crater) frameCrater(crater);
     if (ready) render();
   }
   const observer = new ResizeObserver(refreshSize);
@@ -565,11 +354,9 @@ export function createMoon(container: HTMLButtonElement) {
   return () => {
     moonControls.delete(container);
     disposed = true;
-    cancelAnimationFrame(settling);
     resolveReady(false);
     cancelAnimationFrame(frame);
     introWatch.disconnect();
-    loadTerrain.disconnect();
     observer.disconnect();
     window.removeEventListener("resize", refreshSize);
     document.removeEventListener("visibilitychange", syncMotion);
@@ -579,13 +366,9 @@ export function createMoon(container: HTMLButtonElement) {
     container.removeEventListener("lostpointercapture", end);
     container.removeEventListener("keydown", keydown);
     container.removeEventListener("click", activate);
-    globe?.dispose();
-    detailed?.dispose();
-    elevation?.dispose();
-    preview?.dispose();
+    body?.mesh.geometry.dispose();
     material?.dispose();
     map?.dispose();
-    terrain?.dispose();
     renderer?.domElement.remove();
     renderer?.dispose();
   };

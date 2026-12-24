@@ -11,13 +11,13 @@ if (typeof window !== "undefined") gsap.registerPlugin(ScrollTrigger);
 
 export const smoothScroll: { lenis: Lenis | null } = { lenis: null };
 export const reelEntry = {
-  duration: 1.52,
+  duration: 1.76,
   easing: (t: number) => (1 - Math.cos(Math.PI * t)) / 2,
 };
-/** Reach peak speed early, then glide into the next reel without overshoot. */
+/** A continuous flight, with enough time to read the turn between stops. */
 export const reelMotion = {
-  duration: 0.86,
-  easing: (t: number) => 1 - (1 - t) ** 3 * (1 + 3 * t),
+  duration: 1.08,
+  easing: (t: number) => (t * (2 - t)) ** 2,
 };
 
 /** One source of inertia. The camera reads the same scroll position as the page. */
@@ -31,7 +31,16 @@ export default function SmoothScroll() {
         // GSAP's ticker drives Lenis, so the scroll position, ScrollTrigger
         // and the moon journey all update in the same frame.
         autoRaf: false,
-        lerp: 0.09,
+        lerp: path === "/" ? 0.075 : 0.09,
+        // Leave touch native. Keep wheel notches responsive while softening
+        // the large deltas at the peak of a trackpad flick on the journey.
+        virtualScroll(data) {
+          if (path === "/" && data.event.type === "wheel") {
+            const range = window.innerHeight * 0.55;
+            data.deltaY = range * Math.tanh(0.86 * data.deltaY / range);
+          }
+          return true;
+        },
         syncTouch: false,
         stopInertiaOnNavigate: true,
       });
@@ -56,7 +65,10 @@ export default function SmoothScroll() {
         if (!link || link.target || link.hasAttribute("download") || !link.hash
           || link.origin !== location.origin || link.pathname !== location.pathname
           || link.search !== location.search) return;
-        const target = document.getElementById(link.hash.slice(1));
+        // The Next reel link is reused when React swaps the active caption
+        // halfway through the flight. Keep the destination that was clicked.
+        const hash = link.hash;
+        const target = document.getElementById(hash.slice(1));
         if (!target) return;
         lenis.reset();
         if (!event.detail || link.classList.contains("skip")) return;
@@ -65,12 +77,12 @@ export default function SmoothScroll() {
         event.preventDefault();
         const screens = Math.abs(target.getBoundingClientRect().top) / window.innerHeight;
         const motion = target.matches(".reel-stop") ? reelMotion : reelEntry;
-        const duration = target.matches("#work, .reel-stop") ? motion.duration : 1.32;
+        const duration = target.matches("#work, .reel-stop") ? motion.duration : 1.54;
         lenis.scrollTo(target, {
           easing: motion.easing,
           duration: Math.min(3.4, duration * Math.sqrt(screens)),
           onComplete() {
-            if (location.hash !== link.hash) history.pushState(null, "", link.hash);
+            if (location.hash !== hash) history.pushState(null, "", hash);
             const needsFocus = !target.hasAttribute("tabindex");
             if (needsFocus) target.tabIndex = -1;
             target.focus({ preventScroll: true });

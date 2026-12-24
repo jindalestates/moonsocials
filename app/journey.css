@@ -7,11 +7,20 @@ html:has(.moon-journey) {
   isolation: isolate;
 }
 @media (prefers-reduced-motion: no-preference) and (scripting: enabled) {
+  /* Give each crossing the same travel, even as the mobile toolbar recedes.
+     Keep the actual panels viewport-sized so their anchor positions hold. */
+  .moon-journey { --crossing: 132svh; }
   .moon-journey .scene {
     position: sticky;
     top: 0;
     height: 100dvh;
   }
+  .moon-journey .chapter { min-height: 100svh; }
+  #about {
+    margin-top: calc(var(--crossing) - 100dvh);
+    margin-bottom: calc(var(--crossing) - 100svh);
+  }
+  #services { margin-bottom: 20svh; }
   /* Pass clicks through the transparent sky. */
   .scene[data-away] {
     pointer-events: none;
@@ -22,27 +31,22 @@ html:has(.moon-journey) {
   .moon-orbit li {
     filter: var(--result-light, none);
   }
-  .chapter:not(:has(:focus-visible)) {
-    opacity: var(--reveal, 1);
+  /* Move the copy more slowly than the page without moving the anchors. */
+  .chapter:not(:has(:focus-visible)) > :is(.about-copy, .chapter-title, .service-list, .work-link) {
+    transform: translate3d(0, var(--drift, 0px), 0);
   }
   .chapter:not(:has(:focus-visible)) :is(.chapter-title, .about-text, .chapter-link, .service-list li) {
-    --progress: clamp(0, calc((var(--reveal, 1) - var(--delay, 0)) * 1.4), 1);
-    translate: 0 calc((1 - var(--progress)) * 28px);
+    --progress: clamp(0, calc((var(--reveal, 1) - var(--delay, 0)) / (1 - var(--delay, 0))), 1);
+    translate: 0 calc((1 - var(--progress)) * 16px);
     opacity: var(--progress);
   }
-  .about-text { --delay: 0.08; }
-  .service-list li:nth-child(n+1) { --delay: 0.14; }
-  .service-list li:nth-child(n+3) { --delay: 0.21; }
-  .chapter-link, .service-list li:nth-child(n+5) { --delay: 0.28; }
+  .chapter:not(:has(:focus-visible)) .work-link { opacity: var(--reveal, 1); }
+  .about-text, .service-list li { --delay: 0.06; }
+  .service-list li:nth-child(n+3) { --delay: 0.12; }
+  .chapter-link, .service-list li:nth-child(n+5) { --delay: 0.18; }
   .chapter[data-concealed]:not(:has(:focus-visible)) * {
     pointer-events: none;
   }
-}
-/* Let the stage track the visible screen. Keep the chapter distances steady
-   as mobile browser controls slide away, including when scroll reverses. */
-@media (pointer: coarse) and (prefers-reduced-motion: no-preference) and (scripting: enabled) {
-  .moon-journey .scene { margin-bottom: calc(100svh - 100dvh); }
-  .moon-journey .chapter { min-height: 100svh; }
 }
 
 /* Text stays in the page flow. The spaces between chapters and callouts
@@ -56,17 +60,7 @@ html:has(.moon-journey) {
 .chapter :is(a, button, dialog) {
   pointer-events: auto;
 }
-.moon-host[data-crater], .moon-host[data-crater] canvas {
-  border-radius: 0;
-  pointer-events: none;
-}
-.moon-host[data-crater] {
-  position: relative;
-  left: 50%;
-  translate: -50% 0;
-  width: 106vw;
-  height: 72svh;
-}
+.moon-host[inert] { visibility: hidden; }
 .chapter-title {
   font-size: clamp(3.5rem, min(7.6vw, 13svh), 10rem);
   font-weight: 800;
@@ -313,6 +307,41 @@ html:has(.service-detail[open]) {
   z-index: 3;
   pointer-events: none;
 }
+.reel-universe {
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  visibility: hidden;
+  pointer-events: none;
+  background: #03040a url("/bg/universe/preview-wide.webp") 47.5% 68% / cover;
+}
+.reel-universe canvas {
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+  transition: opacity 480ms ease;
+}
+.reel-universe[data-quality] canvas { opacity: 1; }
+.reel-universe::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background:
+    radial-gradient(ellipse 36% 49% at 24% 42%, rgb(2 2 5 / 80%) 12%, rgb(2 2 5 / 51%) 52%, transparent 92%),
+    radial-gradient(ellipse 80% 80% at center, transparent 49%, rgb(2 2 5 / 64%));
+}
+@media (max-aspect-ratio: 6/5), (max-width: 760px) and (orientation: portrait) {
+  .reel-universe {
+    background-image: url("/bg/universe/preview-tall.webp");
+    background-position: 23% 88%;
+  }
+  .reel-universe::after {
+    background: linear-gradient(#020205c9, #02020597 28%, transparent 57%, transparent 90%, #02020580);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .reel-universe canvas { display: none; }
+}
 .reel-stop { height: 100svh; }
 .reel-stop:last-child { height: 100dvh; }
 .reel-stage {
@@ -380,7 +409,7 @@ html:has(.service-detail[open]) {
   letter-spacing: -0.04em;
 }
 @media (max-aspect-ratio: 6/5), (max-width: 760px) and (orientation: portrait) {
-  .reel-stage { --phone-width: min(268px, 60vw, 26.5svh, calc(42.8svh - 126px)); }
+  .reel-stage { --phone-width: min(268px, 60vw, 26.5svh, calc(42.8svh - 132px)); }
   .reel-phone {
     right: calc(50% - var(--phone-width) / 2);
     bottom: 16.8%;
@@ -402,7 +431,8 @@ html:has(.service-detail[open]) {
   .reel-copy .chapter-link { margin-top: 4px; }
 }
 @media (max-width: 580px) and (max-height: 670px) and (orientation: portrait) {
-  .reel-stage { --phone-width: min(58vw, 24svh, calc(42.8svh - 116px)); }
+  .reel-stage { --phone-width: min(58vw, 24svh, calc(44svh - 124px)); }
+  .reel-phone { bottom: 14%; }
   .reel-copy h3 { margin-block: 0.2em; font-size: min(9.5vw, 2.1rem); }
   .reel-copy .chapter-link { margin-top: 0; }
 }

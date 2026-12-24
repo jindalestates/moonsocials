@@ -50,6 +50,9 @@ export default async function Home() {
       </a>
       <Navigation />
       <main id="main" className="moon-journey">
+        <div className="reel-universe" aria-hidden="true">
+          <canvas />
+        </div>
         <Hero />
         <section id="about" aria-labelledby="about-title" className="chapter gutter">
           <div className="about-copy">

@@ -16,6 +16,7 @@ const FADE_IN = 0.6;
 
 export function createMoonFloat(wrapper: HTMLElement) {
   const root = document.documentElement;
+  const host = wrapper.querySelector<HTMLElement>(".moon-host")!;
   const fine = matchMedia("(hover: hover) and (pointer: fine)");
   const reduced = matchMedia("(prefers-reduced-motion: reduce)");
   let targetX = 0;
@@ -26,7 +27,7 @@ export function createMoonFloat(wrapper: HTMLElement) {
   let frame = 0;
   let last = 0;
 
-  const active = () => !root.dataset.intro && !reduced.matches && !document.hidden;
+  const active = () => !host.inert && !root.dataset.intro && !reduced.matches && !document.hidden;
 
   function apply(time: number) {
     let tx = 0;
@@ -114,6 +115,8 @@ export function createMoonFloat(wrapper: HTMLElement) {
     }
   });
   introWatch.observe(root, { attributes: true, attributeFilter: ["data-intro"] });
+  const visibility = new MutationObserver(sync);
+  visibility.observe(host, { attributeFilter: ["inert"] });
 
   window.addEventListener("pointermove", move, { passive: true });
   document.addEventListener("pointerout", leave);
@@ -126,6 +129,7 @@ export function createMoonFloat(wrapper: HTMLElement) {
   return () => {
     cancelAnimationFrame(frame);
     introWatch.disconnect();
+    visibility.disconnect();
     window.removeEventListener("pointermove", move);
     document.removeEventListener("pointerout", leave);
     window.removeEventListener("blur", rest);
