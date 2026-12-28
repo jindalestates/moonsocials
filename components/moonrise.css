@@ -1,0 +1,85 @@
+/* A pale moon rising over the dark page (see moonrise.tsx). */
+.moonrise {
+  --moon: #ede4da;
+  position: relative;
+  z-index: 4;
+  overflow: clip;
+  background: #161a26;
+  color: var(--ink);
+}
+.moonrise-dome {
+  height: clamp(130px, 27vw, 480px);
+  margin-inline: -4vw;
+  border-radius: 50% 50% 0 0 / 100% 100% 0 0;
+  background: var(--moon);
+  transform-origin: 50% 100%;
+}
+.moonrise-body {
+  position: relative;
+  /* Keep the seal's negative margin from lifting this over the curve. */
+  display: flow-root;
+  margin-top: -1px;
+  padding-block: 0 clamp(64px, 9vw, 150px);
+  background: var(--moon);
+  text-align: center;
+}
+.moonrise-seal {
+  position: relative;
+  display: block;
+  width: clamp(112px, 13vw, 184px);
+  /* Sits in the dome, clear of the curve even when it has flattened. */
+  margin: calc(clamp(112px, 13vw, 184px) * -0.55) auto clamp(36px, 5vw, 80px);
+  fill: currentColor;
+  overflow: visible;
+}
+.moonrise-ring {
+  font: 600 13px var(--sans), sans-serif;
+  transform-origin: 80px 80px;
+}
+.moonrise-story {
+  max-width: 21em;
+  margin-inline: auto;
+  font-size: clamp(1.75rem, 4.3vw, 4.6rem);
+  font-weight: 580;
+  line-height: 1.08;
+  letter-spacing: -0.05em;
+  text-wrap: balance;
+}
+.moonrise-more {
+  max-width: 44em;
+  margin: clamp(28px, 3.6vw, 56px) auto 0;
+  color: rgb(7 5 31 / 78%);
+  font-size: clamp(1rem, 1.35vw, 1.3rem);
+  line-height: 1.55;
+  text-wrap: pretty;
+}
+.moonrise-stats {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 32px 24px;
+  max-width: 78rem;
+  margin: clamp(64px, 9vw, 150px) auto 0;
+}
+.moonrise-stats li {
+  display: grid;
+  justify-items: center;
+  align-content: start;
+  gap: 8px;
+}
+.moonrise-stats strong {
+  font-size: clamp(2.2rem, 5vw, 5rem);
+  font-weight: 560;
+  line-height: 1;
+  letter-spacing: -0.06em;
+}
+.moonrise-stats span {
+  max-width: 16ch;
+  color: rgb(7 5 31 / 74%);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .moonrise-ring { animation: seal-turn 26s linear infinite; }
+}
+@keyframes seal-turn { to { transform: rotate(360deg); } }
+@media (max-width: 760px) {
+  .moonrise-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}

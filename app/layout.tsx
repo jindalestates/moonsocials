@@ -3,7 +3,6 @@ import { connection } from "next/server";
 import { headers } from "next/headers";
 import type { Metadata, Viewport } from "next";
 import { site } from "@/lib/content";
-import SpaceBackground from "@/components/space-background";
 import SmoothScroll from "@/components/smooth-scroll";
 import "./globals.css";
 import "./space.css";
@@ -30,7 +29,7 @@ export const metadata: Metadata = {
 };
 
 export const viewport: Viewport = {
-  themeColor: "#050608",
+  themeColor: "#161a26",
   colorScheme: "dark",
 };
 
@@ -70,7 +69,6 @@ export default async function Layout({
       </head>
       <body>
         <SmoothScroll />
-        <SpaceBackground />
         {children}
       </body>
     </html>

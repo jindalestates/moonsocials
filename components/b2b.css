@@ -1,0 +1,194 @@
+/* LinkedIn & B2B, between the reels and the rising moon. It shares the
+   moonrise ground, so the moon comes up out of this section. */
+.b2b {
+  position: relative;
+  z-index: 4;
+  display: grid;
+  grid-template-columns: minmax(0, 1.08fr) minmax(0, 1fr);
+  gap: clamp(36px, 6.5vw, 120px);
+  align-items: center;
+  padding-block: calc(var(--bar) + clamp(36px, 5vw, 84px)) clamp(56px, 7vw, 120px);
+  overflow: clip;
+  background: #161a26;
+}
+.b2b-words { min-width: 0; }
+.b2b h2 {
+  font-size: clamp(3.1rem, 7.8vw, 8.4rem);
+  font-weight: 800;
+  line-height: 0.9;
+  letter-spacing: -0.055em;
+  text-transform: uppercase;
+}
+.b2b h2 em {
+  display: block;
+  font-size: 1.08em;
+  line-height: 0.98;
+}
+.b2b-pitch {
+  max-width: 35em;
+  margin-top: clamp(20px, 2.6vw, 40px);
+  color: #bfbcc4;
+  font-size: clamp(1.05rem, 1.55vw, 1.5rem);
+  line-height: 1.48;
+}
+.b2b-pitch strong { color: var(--paper); font-weight: 620; }
+.b2b-result {
+  margin-top: clamp(24px, 3vw, 44px);
+  padding-top: clamp(20px, 2.2vw, 32px);
+  border-top: 1px solid rgb(243 241 234 / 20%);
+}
+.b2b-result p { display: grid; gap: 8px; }
+.b2b-result strong {
+  display: flex;
+  align-items: center;
+  gap: 0.24em;
+  font-size: clamp(2.6rem, 5vw, 5.2rem);
+  font-weight: 750;
+  line-height: 1;
+  letter-spacing: -0.05em;
+}
+/* The arrow is drawn, so it can grow from the old number to the new one. */
+.b2b-result i {
+  position: relative;
+  width: 1em;
+  height: 0.07em;
+  background: var(--lime);
+  transform-origin: 0 50%;
+}
+.b2b-result i::after {
+  content: "";
+  position: absolute;
+  right: 0.02em;
+  top: 50%;
+  width: 0.24em;
+  height: 0.24em;
+  border: solid var(--lime);
+  border-width: 0.07em 0.07em 0 0;
+  transform: translateY(-50%) rotate(45deg);
+}
+.b2b-result span { color: #c9c6c0; font-size: clamp(0.95rem, 1.15vw, 1.1rem); }
+.b2b-result b { color: var(--paper); font-weight: 650; }
+.b2b-clients {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: clamp(20px, 2.4vw, 34px);
+}
+.b2b-clients button {
+  min-height: 46px;
+  padding: 0 20px;
+  border-radius: 99px;
+  background: rgb(243 241 234 / 11%);
+  color: var(--paper);
+  font-size: 1rem;
+  font-weight: 580;
+  transition: background-color 180ms ease, color 180ms ease;
+}
+.b2b-clients button:hover { background: rgb(243 241 234 / 22%); }
+.b2b-clients button[aria-pressed="true"] { background: #ede4da; color: var(--ink); }
+
+.b2b-stack {
+  position: relative;
+  display: grid;
+  max-width: 560px;
+  width: 100%;
+  justify-self: center;
+}
+.b2b-post {
+  grid-area: 1 / 1;
+  z-index: calc(4 - var(--depth));
+  overflow: hidden;
+  border-radius: 18px;
+  background: #fff;
+  color: var(--ink);
+  box-shadow: 0 24px 60px rgb(3 4 12 / 42%);
+  transform: translate(calc(var(--depth) * 5.5%), calc(var(--depth) * -3.4%)) rotate(calc(var(--depth) * 3.4deg - 1.6deg)) scale(calc(1 - var(--depth) * 0.035));
+  transform-origin: 50% 100%;
+  transition: transform 620ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+/* Cards behind show as tinted paper until they come forward. */
+.b2b-post::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: #161a26;
+  opacity: calc(var(--depth) * 0.2);
+  pointer-events: none;
+  transition: opacity 420ms ease;
+}
+.b2b-post header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 18px 20px 0;
+}
+.b2b-post h3 { font-size: 1.15rem; font-weight: 680; letter-spacing: -0.02em; line-height: 1.2; }
+.b2b-post header span { color: rgb(7 5 31 / 68%); font-size: 0.92rem; }
+.b2b-post > p {
+  min-height: calc(2 * 1.42em);
+  padding: 10px 20px 16px;
+  font-size: 1rem;
+  line-height: 1.42;
+  box-sizing: content-box;
+}
+.b2b-image { position: relative; aspect-ratio: 6 / 5; background: #f2f1ee; }
+.b2b-image img { object-fit: cover; object-position: 50% 12%; }
+/* A white poster with lettering to its edges: show all of it. */
+.b2b-image[data-whole] { background: #fff; }
+.b2b-image[data-whole] img { object-fit: contain; object-position: 50% 100%; }
+.b2b-made {
+  position: absolute;
+  left: -4%;
+  bottom: -20px;
+  z-index: 6;
+  padding: 13px 20px;
+  border-radius: 99px;
+  background: var(--lime);
+  color: var(--ink);
+  font-size: 0.95rem;
+  font-weight: 650;
+  line-height: 1;
+  transform: rotate(-3deg);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .b2b-result p { animation: b2b-in 420ms cubic-bezier(0.22, 1, 0.36, 1) both; }
+  .b2b-result i { animation: b2b-grow 620ms 90ms cubic-bezier(0.22, 1, 0.36, 1) both; }
+}
+@keyframes b2b-in { from { opacity: 0; transform: translateY(12px); } }
+@keyframes b2b-grow { from { transform: scaleX(0); } }
+@media (prefers-reduced-motion: reduce) {
+  .b2b-post, .b2b-post::after { transition: none; }
+}
+/* Side by side, the whole section fits one screen, however short: every size
+   answers to the height as well as the width. */
+@media (min-width: 861px) {
+  .b2b {
+    min-height: 100svh;
+    gap: clamp(32px, 5vw, 100px);
+    padding-block: calc(var(--bar) + clamp(14px, 3.4svh, 56px)) clamp(22px, 4.6svh, 72px);
+  }
+  .b2b h2 { font-size: clamp(2.6rem, min(7.6vw, 14svh), 8.4rem); }
+  .b2b-pitch {
+    max-width: 38em;
+    margin-top: clamp(12px, 2.7svh, 38px);
+    font-size: clamp(1rem, min(1.5vw, 2.5svh), 1.5rem);
+    line-height: 1.42;
+  }
+  .b2b-result { margin-top: clamp(14px, 3.2svh, 42px); padding-top: clamp(12px, 2.6svh, 32px); }
+  .b2b-result p { gap: clamp(3px, 1svh, 8px); }
+  .b2b-result strong { font-size: clamp(2.2rem, min(5vw, 8svh), 5.2rem); }
+  .b2b-clients { gap: 8px; margin-top: clamp(12px, 2.7svh, 34px); }
+  /* What is left under the header, less the text above the picture. */
+  .b2b-stack { max-width: min(600px, (100svh - var(--bar) - 226px) * 1.2); }
+}
+@media (max-width: 860px) {
+  /* The post, its result and the client buttons stay on screen together. */
+  .b2b { grid-template-columns: 1fr; gap: 0; }
+  .b2b-words { display: contents; }
+  .b2b-stack { order: 1; width: 92%; margin-top: 52px; justify-self: start; }
+  .b2b-result { order: 2; margin-top: 52px; }
+  .b2b-clients { order: 3; }
+  .b2b-made { left: 2%; }
+  .b2b h2 { font-size: clamp(3rem, 16.6vw, 7rem); }
+}

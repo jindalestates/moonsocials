@@ -1,12 +1,15 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import Link from "next/link";
 import localFont from "next/font/local";
-import { ArrowDown, ArrowUp } from "lucide-react";
-import { numberLabel, reels } from "@/lib/content";
-import { reelTour } from "@/lib/reel-tour";
+import { ArrowDown, ArrowUp, ArrowUpRight } from "lucide-react";
+import { numberLabel } from "@/lib/content";
+import ProjectGallery from "./project-gallery";
+import type { ReelClient } from "@/lib/reel-clients";
 import Device from "./reel-device";
 import { smoothScroll } from "./smooth-scroll";
+import "./reel-spread.css";
 
 const reelCounter = localFont({
   src: "../node_modules/@fontsource-variable/dm-sans/files/dm-sans-latin-wght-normal.woff2",
@@ -22,15 +25,15 @@ const reelTitle = localFont({
   adjustFontFallback: "Times New Roman",
 });
 
-const selection = reelTour.map(({ slug }) => reels.find((reel) => reel.slug === slug)!);
-
-export default function ReelSequence() {
+export default function ReelSequence({ clients }: { clients: ReelClient[] }) {
   const section = useRef<HTMLElement>(null);
   const feed = useRef<HTMLDivElement>(null);
-  const [active, setActive] = useState<number | null>(null);
-  const index = active ?? 0;
-  const reel = selection[index];
-  const next = selection[index + 1];
+  const [active, setActive] = useState(0);
+  const [inView, setInView] = useState(false);
+  const manualPause = useRef<HTMLVideoElement | null>(null);
+  const reel = clients[active];
+  const next = clients[active + 1];
+  const previousClient = clients[active - 1];
 
   useEffect(() => {
     const work = section.current!;
@@ -43,22 +46,27 @@ export default function ReelSequence() {
     let step = 0;
     let measuredReduced = reduced.matches;
     let previous: number | null = null;
+    let lastPage = -1;
     function update() {
       // The shorter reduced-motion page can clamp scrollY and send a scroll
       // event before the media-query change. Never use the old stops for it.
       if (!step || measuredReduced !== reduced.matches) return;
       const position = (window.scrollY - start) / step;
       const current = Math.round(position);
+      const page = Math.max(0, Math.min(stops.length - 1, current));
       // The camera moves the feed during animated swipes. With motion
       // disabled the camera is idle, so switch directly between whole reels.
       if (reduced.matches) {
-        const page = Math.max(0, Math.min(stops.length - 1, current));
         track.style.transform = `translate3d(0, ${-100 * page}%, 0)`;
       }
-      const next = current >= 0 && current < stops.length ? current : null;
-      if (previous === next) return;
+      const visible = current >= 0 && current < stops.length;
+      const next = visible ? page : null;
+      // Keep the final client visible as the whole section scrolls away.
+      if (previous === next && page === lastPage) return;
       previous = next;
-      setActive(next);
+      lastPage = page;
+      setActive(page);
+      setInView(visible);
     }
     function measure() {
       const oldStart = start, oldStep = step;
@@ -90,48 +98,60 @@ export default function ReelSequence() {
   }, []);
 
   useEffect(() => {
-    if (active === null) return;
-    const video = section.current!.querySelectorAll("video")[active];
+    if (!inView) return;
+    const video = feed.current!.querySelectorAll("video")[active];
     const reduced = matchMedia("(prefers-reduced-motion: reduce)");
 
     function sync() {
-      if (document.hidden || reduced.matches) video.pause();
-      else {
+      if (document.hidden || reduced.matches || document.querySelector("dialog[open]") || manualPause.current === video) {
+        video.pause();
+      } else {
         video.muted = true;
         void video.play().catch(() => {});
       }
     }
 
     sync();
+    const dialogs = new MutationObserver(sync);
+    dialogs.observe(document.body, { subtree: true, attributeFilter: ["open"] });
     document.addEventListener("visibilitychange", sync);
     reduced.addEventListener("change", sync);
     return () => {
       video.pause();
+      dialogs.disconnect();
       document.removeEventListener("visibilitychange", sync);
       reduced.removeEventListener("change", sync);
     };
-  }, [active]);
+  }, [active, inView]);
 
   function togglePlayback() {
-    const video = feed.current?.querySelector<HTMLVideoElement>("video:not([inert])");
+    const video = feed.current?.querySelectorAll("video")[active];
     if (!video) return;
-    if (video.paused) void video.play().catch(() => {});
-    else video.pause();
+    if (video.paused) {
+      manualPause.current = null;
+      void video.play().catch(() => {});
+    } else {
+      manualPause.current = video;
+      video.pause();
+    }
   }
 
   return (
     <section id="work" ref={section} aria-labelledby="work-title">
-      <h2 id="work-title" className="sr-only">Selected reels</h2>
+      <h2 id="work-title" className="sr-only">Selected work</h2>
       <div className="reel-stage">
         <div className="reel-copy">
-          <div aria-live="polite" aria-atomic="true">
-            <p className={`chapter-label ${reelCounter.variable}`}>Reel {numberLabel(index + 1)} / {numberLabel(selection.length)}</p>
+          <div className="reel-story" aria-live="polite" aria-atomic="true" key={reel.id}>
+            <p className={`chapter-label ${reelCounter.variable}`}>Reel {numberLabel(active + 1)} / {numberLabel(clients.length)}</p>
             <h3 className={reelTitle.className}>{reel.brand}</h3>
-            <p className="reel-result"><strong>{reel.stat}</strong> {reel.label}</p>
+            <p className="reel-summary">{reel.caption}</p>
+            <p className="reel-result">
+              <strong>{reel.stat}</strong> {reel.label}
+            </p>
           </div>
-          <a className="chapter-link" href={next ? `#${next.slug}` : "#main"}>
-            {next ? <>Next reel <ArrowDown size={16} /></> : <>Back to top <ArrowUp size={16} /></>}
-          </a>
+          <Link className="reel-case" href={`/work/${reel.id}`}>
+            View project <ArrowUpRight size={17} aria-hidden="true" />
+          </Link>
         </div>
         <div className="reel-phone">
           <Device
@@ -145,10 +165,10 @@ export default function ReelSequence() {
             paused
           >
             <div className="reel-feed" ref={feed}>
-              {selection.map((item, i) => (
+              {clients.map((item, i) => (
                 <video
                   key={item.slug}
-                  inert={i !== index}
+                  inert={i !== active}
                   aria-label={`${item.brand} — ${item.title}`}
                   src={`/reels/${item.slug}.mp4`}
                   poster={`/reels/${item.slug}.jpg`}
@@ -169,10 +189,24 @@ export default function ReelSequence() {
             />
           </Device>
         </div>
+        <aside className="reel-gallery" key={reel.id} aria-label={`More work for ${reel.brand}`}>
+          <p className="reel-gallery-label">More from <em>{reel.brand}</em></p>
+          <ProjectGallery name={reel.brand} pieces={reel.pieces} compact />
+        </aside>
+        <nav className="reel-links" aria-label="Browse reels">
+          {previousClient && (
+            <a className="reel-previous" href={`#${previousClient.slug}`} aria-label="Previous reel">
+              <ArrowUp size={18} aria-hidden="true" />
+            </a>
+          )}
+          <a className="reel-next" href={next ? `#${next.slug}` : "#b2b"} aria-label={next ? "Next reel" : "LinkedIn & B2B"}>
+            <span>{next ? "Next reel" : "LinkedIn & B2B"}</span> <ArrowDown size={18} aria-hidden="true" />
+          </a>
+        </nav>
       </div>
-      {selection.map((item) => (
+      {clients.map((item) => (
         <div key={item.slug} id={item.slug} className="reel-stop">
-          <noscript><a href={`/reels/${item.slug}.mp4`}>{item.brand} — {item.title}</a></noscript>
+          <noscript><a href={`/work/${item.id}`}>{item.brand} — {item.title}</a></noscript>
         </div>
       ))}
     </section>

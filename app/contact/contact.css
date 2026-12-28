@@ -1,0 +1,125 @@
+/* Contact page: a pale, centred form over a painted panel. */
+.contact-page {
+  background: var(--accent);
+  color: var(--ink);
+}
+.contact-opening {
+  max-width: calc(780px + 2 * var(--gutter));
+  min-height: 100svh;
+  margin: auto;
+  padding-block: calc(var(--bar) + clamp(40px, 8svh, 96px)) clamp(64px, 11svh, 128px);
+  text-align: center;
+}
+.contact-title {
+  font-size: clamp(4rem, 9.6vw, 9rem);
+  font-weight: 800;
+  letter-spacing: -0.06em;
+  line-height: 0.92;
+  text-transform: uppercase;
+}
+.contact-title > * { display: inline-block; }
+.contact-title em {
+  padding-inline: 0.06em;
+  font-size: 1.1em;
+  line-height: 0.84;
+  letter-spacing: -0.03em;
+  text-transform: none;
+}
+.contact-title .marker { background-position: 0 88%; background-size: 100% 0.26em; }
+.contact-description {
+  max-width: 32em;
+  margin: clamp(16px, 2.6svh, 28px) auto clamp(26px, 4.4svh, 46px);
+  color: rgb(7 5 31 / 78%);
+  font-size: clamp(1rem, 1.35vw, 1.25rem);
+  text-wrap: balance;
+}
+
+.contact-panel {
+  position: relative;
+  isolation: isolate;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: clamp(48px, 9svh, 110px);
+  min-height: min(76svh, 820px);
+  padding-block: clamp(36px, 6svh, 76px) 14px;
+  border-radius: clamp(28px, 3.4vw, 56px) clamp(28px, 3.4vw, 56px) 0 0;
+  overflow: clip;
+  background: var(--ink);
+  color: var(--paper);
+  view-timeline: --panel block;
+}
+.contact-panel svg {
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.contact-panel path {
+  fill: none;
+  stroke: #1d0f6e;
+  stroke-width: 250;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.contact-channels {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr)) minmax(0, 1.5fr);
+  gap: clamp(36px, 7svh, 84px) 24px;
+}
+.contact-channels em {
+  display: block;
+  color: var(--lime);
+  font-size: clamp(1.5rem, 2.3vw, 2.3rem);
+  line-height: 1.2;
+}
+.contact-channels a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  font-size: clamp(1.05rem, 1.5vw, 1.45rem);
+  font-weight: 600;
+  letter-spacing: -0.02em;
+}
+.contact-channels a, .contact-end a { text-decoration: underline transparent; text-underline-offset: 0.16em; text-decoration-thickness: 0.06em; transition: text-decoration-color 180ms ease; }
+.contact-channels a:is(:hover, :focus-visible), .contact-end a:is(:hover, :focus-visible) { text-decoration-color: var(--lime); }
+.contact-channels address { padding-top: 10px; font-size: clamp(1rem, 1.2vw, 1.15rem); font-style: normal; font-weight: 550; line-height: 1.45; }
+.contact-email { grid-column: 1 / -1; }
+.contact-channels .contact-email a {
+  display: inline-block;
+  font-size: min(7.7vw, 9rem);
+  font-weight: 750;
+  letter-spacing: -0.06em;
+  line-height: 1.08;
+}
+.contact-end {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  font-size: 0.95rem;
+}
+.contact-end nav { display: flex; gap: clamp(18px, 2.4vw, 36px); }
+.contact-end a { display: flex; align-items: center; min-height: 44px; }
+
+@media (max-width: 640px) {
+  .contact-title { font-size: 14.6vw; white-space: nowrap; }
+  .contact-channels { grid-template-columns: 1fr; gap: 26px; }
+  .contact-channels .contact-email a { font-size: 13.4vw; line-height: 0.98; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .contact-title > * { animation: contact-rise 760ms cubic-bezier(0.22, 1, 0.36, 1) both; }
+  .contact-title em { animation-delay: 90ms; }
+  .contact-description, .contact-page .enquiry-form { animation: contact-rise 760ms 160ms cubic-bezier(0.22, 1, 0.36, 1) backwards; }
+  @supports (animation-timeline: view()) {
+    .contact-panel path {
+      stroke-dasharray: 1.2;
+      animation: contact-paint linear both;
+      animation-timeline: --panel;
+      animation-range: entry 38% entry 100%;
+    }
+  }
+}
+@keyframes contact-rise { from { opacity: 0; transform: translateY(36px); } }
+@keyframes contact-paint { from { stroke-dashoffset: 1.2; } to { stroke-dashoffset: 0; } }

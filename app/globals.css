@@ -7,6 +7,7 @@
   --muted: #9894bd;
   --muted-light: #5e5b70;
   --accent: #ede4da;
+  --lime: #d4ff3a;
   --line: rgba(243, 241, 234, 0.14);
   --radius: clamp(20px, 2vw, 32px);
   --gutter: clamp(20px, 4vw, 64px);
@@ -24,7 +25,7 @@
 html {
   scroll-behavior: smooth;
   scroll-padding-top: var(--bar);
-  background: #050608;
+  background: #161a26;
 }
 html.lenis {
   scroll-behavior: auto;
@@ -76,6 +77,15 @@ em {
   font-style: italic;
   font-weight: 400;
   letter-spacing: -0.02em;
+}
+/* Lime only highlights words: as the text colour on dark, as a marker stroke
+   behind the words on light, where lime text could not be read. */
+:is(h1, h2) em {
+  color: var(--lime);
+}
+.marker {
+  background: linear-gradient(var(--lime), var(--lime)) 0 86% / 100% 0.34em no-repeat;
+  color: inherit;
 }
 .muted {
   color: var(--muted);

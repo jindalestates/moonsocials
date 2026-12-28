@@ -1,0 +1,98 @@
+/* Between About and Services: the title on the left, client logos on the right. */
+.client-wall {
+  --to: right;
+  position: relative;
+  z-index: 3;
+  height: 150svh;
+  view-timeline: --wall block;
+}
+/* Holds still for half a screen, so the logos can be read. */
+.client-wall-stage {
+  position: sticky;
+  top: 0;
+  height: 100svh;
+}
+/* The night deepens gradually over the sky and the moon as About leaves, then
+   runs on beneath Services, which has the same ground. */
+.client-wall::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  inset: -70svh 0 -70svh;
+  background: linear-gradient(
+    rgb(7 8 15 / 0%), rgb(7 8 15 / 6%) 8svh, rgb(7 8 15 / 24%) 20svh, rgb(7 8 15 / 52%) 34svh,
+    rgb(7 8 15 / 80%) 48svh, rgb(7 8 15 / 95%) 58svh, #07080f 67svh
+  );
+  pointer-events: none;
+}
+.client-wall-field {
+  position: absolute;
+  inset: 0 0 0 30%;
+}
+.client-wall .grid-motion__tile img { object-fit: contain; }
+/* The wall's edges sink into the ground: a fade of 0.1 in GridMotion's terms. Painted over it, which is far
+   cheaper than masking rows that never stop moving. */
+.client-wall-field::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background:
+    linear-gradient(#07080f, transparent 4.4% 95.6%, #07080f),
+    linear-gradient(to left, #07080f, transparent 3.4%);
+  pointer-events: none;
+}
+/* Only as wide as the change from title to logos. */
+.client-wall-blur {
+  position: absolute;
+  inset: 0 56% 0 30%;
+  pointer-events: none;
+}
+.client-wall-blur i { position: absolute; inset: 0; }
+.client-wall-blur i:nth-child(1) {
+  backdrop-filter: blur(5px);
+  mask-image: linear-gradient(to var(--to), #000 66%, transparent);
+}
+.client-wall-blur i:nth-child(2) {
+  backdrop-filter: blur(16px);
+  background: linear-gradient(to var(--to), #07080f, transparent 78%);
+  mask-image: linear-gradient(to var(--to), #000 40%, transparent 76%);
+}
+.client-wall-title {
+  position: absolute;
+  inset: 0 auto 0 0;
+  display: grid;
+  align-content: center;
+  pointer-events: none;
+  font-size: clamp(3.4rem, min(9.6vw, 19svh), 11rem);
+  font-weight: 800;
+  letter-spacing: -0.06em;
+  line-height: 0.88;
+  text-transform: uppercase;
+}
+.client-wall-title em {
+  font-size: 1.16em;
+  line-height: 0.86;
+  letter-spacing: -0.035em;
+  text-transform: none;
+}
+@media (max-width: 760px) {
+  .client-wall { --to: bottom; }
+  .client-wall-field { inset: 31% 0 0; }
+  .client-wall-blur { inset: 31% 0 60%; }
+  .client-wall-title { inset: calc(var(--bar) + 5svh) 0 auto; font-size: 19vw; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  @supports (animation-timeline: view()) {
+    .client-wall-field, .client-wall-title {
+      /* Gone before the Services title arrives in the same place. */
+      animation: wall-pass linear both;
+      animation-timeline: --wall;
+    }
+    .client-wall-title { --rise: 60px; }
+  }
+}
+@keyframes wall-pass {
+  0%, 12% { opacity: 0; transform: translateY(var(--rise, 0)); }
+  32%, 66% { opacity: 1; transform: none; }
+  79%, 100% { opacity: 0; transform: none; }
+}

@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef } from "react";
-import { MoonMark, SocialsMark } from "./type";
+import { Logo } from "./type";
 import { createFlight, type Flight } from "./intro-flight";
 import { moonControls, spinRate, type MoonControls } from "./moon";
 import "./intro.css";
@@ -32,7 +32,6 @@ const sineInOut = (t: number) => -(Math.cos(Math.PI * t) - 1) / 2;
 const SPEED_A = 2;
 const SPEED_B = 1.5;
 const speedAt = (s: number) => s ** SPEED_A * (1 - s) ** SPEED_B;
-const SPEED_PEAK = speedAt(SPEED_A / (SPEED_A + SPEED_B));
 const PROGRESS = (() => {
   const steps = 512;
   const table = new Float32Array(steps + 1);
@@ -48,15 +47,6 @@ function progressAt(s: number) {
   const i = Math.floor(x);
   if (i >= PROGRESS.length - 1) return 1;
   return PROGRESS[i] + (PROGRESS[i + 1] - PROGRESS[i]) * (x - i);
-}
-
-function Logo() {
-  return (
-    <>
-      <MoonMark />
-      <SocialsMark />
-    </>
-  );
 }
 
 function decode(src: string) {
@@ -89,10 +79,9 @@ export default function Intro() {
     const black = layer.querySelector<HTMLElement>(".intro-black")!;
     const vignette = layer.querySelector<HTMLElement>(".intro-vignette")!;
     const moonCanvas = layer.querySelector<HTMLCanvasElement>(".intro-moon")!;
-    const starCanvas = layer.querySelector<HTMLCanvasElement>(".intro-stars")!;
-    const headerParts = [...header.querySelectorAll<HTMLElement>(":scope > div, :scope > nav")];
-    const controls = document.querySelectorAll<HTMLElement>(".skip, .masthead, #main");
-    const compact = navigator.hardwareConcurrency <= 4 || innerWidth <= 640;
+    const space = layer.querySelector<HTMLVideoElement>(".intro-space")!;
+    const headerParts = [header, ...document.querySelectorAll<HTMLElement>(".hero-copy")];
+    const controls = document.querySelectorAll<HTMLElement>(".skip, .masthead, #main, .site-footer");
 
     let done = false;
     let frame = 0;
@@ -125,6 +114,7 @@ export default function Intro() {
       sky!.style.removeProperty("transition");
       // Free the intro's GPU context once the browser is idle, so the clean-up
       // never lands on a visible frame.
+      space.pause();
       const spent = flight;
       flight = null;
       spent?.clearSky();
@@ -181,7 +171,8 @@ export default function Intro() {
         heroAsked = true;
         heroMoon.ready.then((ok) => { heroReady = ok; failed ||= !ok; });
       }
-      const ready = assetsReady && heroReady && !failed;
+      const spaceReady = space.readyState >= 3 || space.error !== null;
+      const ready = assetsReady && heroReady && spaceReady && !failed;
       if (ready && !readyAt) readyAt = now;
       const t = (now - phaseStart) / 1000;
 
@@ -207,7 +198,7 @@ export default function Intro() {
         const r = (now - revealStart) / 1000;
         // Keep the flight's first frame drawing, so the zoom starts on a
         // pipeline that is already running.
-        flight!.render(0, 0, heroMoon!.getLongitude(), dt, 0);
+        flight!.render(0, heroMoon!.getLongitude(), 0);
         const arrive = easeOut(clamp(r / 1.42));
         setLogo(0, 0.945 + 0.055 * arrive, arrive);
         setShine(sineInOut(clamp((r - 0.45) / 1.0)));
@@ -216,6 +207,8 @@ export default function Intro() {
         if (ready && now > readyAt) {
           phase = "flight";
           phaseStart = now;
+          space.currentTime = 0;
+          space.play().catch(() => { /* The still frame stays on screen. */ });
           return;
         }
         if (phase === "reveal") {
@@ -230,9 +223,12 @@ export default function Intro() {
       if (phase === "flight") {
         const s = clamp(t / FLIGHT);
         const u = progressAt(s);
-        const speed = speedAt(s) / SPEED_PEAK;
         longitude = heroMoon!.getLongitude() + spinRate * t;
-        flight!.render(u, speed, longitude, dt, s);
+        flight!.render(u, longitude, s);
+        // The clip pushes in as the camera flies: it starts with the flight and
+        // fades out just before the homepage takes over.
+        space.style.opacity = (smooth(0, 0.1, u) * (1 - smooth(0.82, 1, u))).toFixed(3);
+        space.style.transform = `scale(${(1 + 0.7 * u).toFixed(4)})`;
         // The camera drifts right and flies past the logo.
         const drift = smooth(0, 0.22, u);
         setLogo(-0.06 * logoWidth * drift, 1 + 0.9 * smooth(0.06, 0.3, u) ** 2, 1 - smooth(0.08, 0.28, u));
@@ -251,7 +247,7 @@ export default function Intro() {
         // Both moons share the final pose and rotation, so this is seamless.
         const c = sineInOut(clamp(t / HANDOFF));
         longitude += spinRate * dt;
-        flight!.render(1, 0, longitude, dt, 1);
+        flight!.render(1, longitude, 1);
         heroMoon!.setLongitude(longitude);
         // Fade only the top canvas so the sky never shows through the disc.
         hero!.style.opacity = "1";
@@ -280,9 +276,10 @@ export default function Intro() {
       window.addEventListener("resize", onResize);
 
       document.fonts.ready.then(() => { fontsReady = true; });
+      space.preload = "auto";
       Promise.all([
         decode("/bg/sky.webp"),
-        createFlight({ moonCanvas, starCanvas, hero, sky, compact }),
+        createFlight({ moonCanvas, hero, sky }),
       ]).then(([, created]) => {
         if (done) {
           created.dispose();
@@ -305,7 +302,15 @@ export default function Intro() {
   return (
     <div className="intro" ref={overlay} aria-hidden="true">
       <div className="intro-black" />
-      <canvas className="intro-stars" width="0" height="0" />
+      <video
+        className="intro-space"
+        src="/bg/space-zoom.mp4"
+        poster="/bg/space-zoom-poster.jpg"
+        muted
+        playsInline
+        preload="none"
+        disablePictureInPicture
+      />
       <canvas className="intro-moon" width="0" height="0" />
       <div className="intro-vignette" />
       <div className="intro-logo">

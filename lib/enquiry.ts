@@ -1,6 +1,7 @@
 export const lengths = {
   name: 100,
   email: 254,
+  phone: 40,
   brand: 160,
   service: 100,
   details: 3000,
@@ -13,6 +14,11 @@ export function isEmail(value: string) {
     value.length <= 254 &&
     /^[^\s@<>,;:"\\]+@[^\s@<>,;:"\\]+\.[^\s@<>,;:"\\]+$/.test(value)
   );
+}
+
+/** Any country's format, with or without spaces, dashes and brackets. */
+export function isPhone(value: string) {
+  return /^[+\d(][\d\s().-]*$/.test(value) && value.replace(/\D/g, "").length >= 7;
 }
 
 export function parseEnquiry(
@@ -37,6 +43,7 @@ export function parseEnquiry(
   if (
     !value.name ||
     !isEmail(value.email) ||
+    (value.phone && !isPhone(value.phone)) ||
     !value.details ||
     (value.service && !allowedServices.includes(value.service))
   )
@@ -47,6 +54,7 @@ export function parseEnquiry(
 export function formatBrief(data: Enquiry) {
   return [
     "From: " + data.name + " <" + data.email + ">",
+    data.phone && "Phone: " + data.phone,
     data.brand && "Brand: " + data.brand,
     data.service && "Service: " + data.service,
     data.budget && "Budget: " + data.budget,

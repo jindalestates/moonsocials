@@ -1,5 +1,5 @@
 import { introActive, moonControls } from "./moon";
-import { createReelBackground } from "./universe/background";
+import { createReelBackground } from "./reel-backdrop";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 
 function smooth(start: number, end: number, value: number) {
@@ -21,10 +21,10 @@ function reveal(chapter: HTMLElement, light: number, offset: number) {
 export function createMoonJourney(moon: HTMLElement) {
   const scene = moon.parentElement!;
   const sky = document.querySelector<HTMLElement>(".space-sky");
-  const headline = scene.querySelector<HTMLElement>(".hero-line")!;
-  const orbit = moon.querySelector<HTMLElement>(".moon-orbit")!;
+  const headline = scene.querySelector<HTMLElement>(".hero-copy")!;
   const about = document.getElementById("about")!;
   const services = document.getElementById("services")!;
+  const clients = document.getElementById("clients")!;
   const work = document.getElementById("work")!;
   const reels = Array.from(work.querySelectorAll<HTMLElement>(".reel-stop"));
   const phone = work.querySelector<HTMLElement>(".reel-phone")!;
@@ -49,6 +49,7 @@ export function createMoonJourney(moon: HTMLElement) {
       h, w, radius, stacked, stops, step,
       aboutTop: about.offsetTop,
       servicesTop: services.offsetTop,
+      clientsTop: clients.offsetTop,
       servicesEnd: services.offsetTop + Math.max(0, services.offsetHeight - step),
       homeX: moon.offsetLeft + 2 * radius,
       homeY: moon.offsetTop + radius,
@@ -70,9 +71,15 @@ export function createMoonJourney(moon: HTMLElement) {
     const second = smooth(layout.stacked ? 0.1 : 0.06, 0.98, departure);
     const step = layout.step;
     const arrival = 1 + (position - stops[0]) / step;
+    const exit = Math.max(0, position - stops[stops.length - 1]);
     const mix = smooth(0.02, 0.82, arrival);
-    sky?.toggleAttribute("data-reels", mix === 1);
-    controls.setHidden(mix === 1);
+    // Already there when the white photo spiral above starts to uncover it.
+    const backdrop = smooth(0, 0.06, arrival);
+    sky?.toggleAttribute("data-reels", backdrop === 1);
+    // Services has its own starry ground; the moon bows out as it arrives.
+    const gone = smooth(0.35, 0.8, departure);
+    moon.style.opacity = gone ? (1 - gone).toFixed(3) : "";
+    controls.setHidden(gone === 1);
     // A phone's disc is wider than the viewport. Round the upper-right
     // corner on approach and follow the left edge on the way down.
     const across = layout.stacked ? smooth(0.18, 1, home) : first;
@@ -94,29 +101,33 @@ export function createMoonJourney(moon: HTMLElement) {
       const progress = next ? Math.max(0, position - stops[index]) / (next - stops[index]) : 0;
       const page = index + progress;
       feed.style.transform = `translate3d(0, ${-100 * page}%, 0)`;
-      universe.update((Math.min(arrival, 1) + page) / stops.length, mix, true);
+      universe.update((Math.min(arrival, 1) + page) / stops.length, exit >= h - 2 ? 0 : backdrop, true);
     } else {
       if (!reduced.matches) feed.style.removeProperty("transform");
       universe.update(0, 0, departure > 0.18);
     }
 
-    headline.style.opacity = home ? String(1 - smooth(0.02, 0.34, home)) : "";
+    const openingOpacity = home ? String(1 - smooth(0.02, 0.34, home)) : "";
+    headline.style.opacity = openingOpacity;
+    // The numbers belong to the opening screen: they leave with its headline.
+    moon.style.setProperty("--orbit", openingOpacity || "1");
+    moon.toggleAttribute("data-orbit-away", openingOpacity === "0");
     scene.toggleAttribute("data-away", home >= 0.25);
-    orbit.style.setProperty("--result-light", home > 0 && home < 0.25
-      ? `opacity(${1 - smooth(0, 0.25, home)})` : "");
+    headline.inert = home >= 0.34;
 
     // Let the heading lead each crossing. Stagger the copy in CSS so the
     // same sequence plays backwards when returning through the chapters.
     const enter = smooth(layout.stacked ? 0.4 : 0.59, 0.94, home);
-    const leave = smooth(0.04, layout.stacked ? 0.3 : 0.41, departure);
+    const leave = smooth(0.1, 0.6, 1 + (position - layout.clientsTop) / h);
     // On short screens, let oversized chapters scroll at native speed while
     // reading them. Only offset the incoming and outgoing parts of the move.
     const aboutOffset = Math.min(0, position - aboutTop) + Math.max(0, departure * aboutTop);
     const servicesOffset = Math.min(0, position - servicesTop) + Math.max(0, position - layout.servicesEnd);
     reveal(about, enter * (1 - leave), aboutOffset);
     reveal(services, smooth(0.53, 0.95, departure) * (1 - smooth(0, 0.42, arrival)), servicesOffset);
-    // The entire display stays fixed once the camera reaches Work.
-    const opacity = smooth(0.54, 0.96, arrival);
+    // Release the entire stage with the final reel, at native scroll speed.
+    const opacity = exit >= h ? 0 : smooth(0.54, 0.96, arrival);
+    work.style.setProperty("--stage-exit", `${-exit}px`);
     work.style.setProperty("--stage-opacity", String(opacity));
     work.style.setProperty("--stage-visibility", opacity ? "visible" : "hidden");
   }
@@ -129,7 +140,7 @@ export function createMoonJourney(moon: HTMLElement) {
       sky?.toggleAttribute("data-reels", atWork);
       return;
     }
-    const current = Math.max(0, Math.min(window.scrollY, layout.stops[layout.stops.length - 1]));
+    const current = Math.max(0, Math.min(window.scrollY, layout.stops[layout.stops.length - 1] + layout.h));
     if (current === position) return;
     position = current;
     paint();
@@ -149,7 +160,7 @@ export function createMoonJourney(moon: HTMLElement) {
     onRefresh: reset,
   });
   const resize = new ResizeObserver(reset);
-  for (const element of [scene, moon, about, services, work, phone]) resize.observe(element);
+  for (const element of [scene, moon, about, clients, services, work, phone]) resize.observe(element);
   const intro = new MutationObserver(reset);
   intro.observe(document.documentElement, { attributeFilter: ["data-intro"] });
   reduced.addEventListener("change", reset);

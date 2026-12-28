@@ -1,0 +1,70 @@
+.home-section {
+  position: relative;
+  z-index: 4;
+  padding-block: clamp(64px, 8vw, 136px);
+  background: #161a26;
+  --muted: #bdb9b2;
+}
+/* The violet close of the page: a rounded sheet over the starry steps. */
+.home-contact {
+  --form-strong: var(--paper);
+  --form-soft: #dcd8ee;
+  --form-line: rgb(243 241 234 / 46%);
+  --form-button: var(--lime);
+  --form-button-text: var(--ink);
+  --form-error: #ffc4b8;
+  --form-focus: var(--lime);
+  --round: clamp(28px, 3.4vw, 56px);
+  display: grid;
+  grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr);
+  align-items: center;
+  gap: clamp(36px, 6vw, 104px);
+  margin-top: calc(-1 * var(--round));
+  border-radius: var(--round) var(--round) 0 0;
+  background: #1d0f6e;
+}
+.home-contact > div { min-width: 0; }
+.home-contact h2 {
+  font-size: clamp(4rem, 10.4vw, 11rem);
+  font-weight: 800;
+  letter-spacing: -0.06em;
+  line-height: 0.84;
+  text-transform: uppercase;
+}
+.home-contact h2 em {
+  display: block;
+  font-size: 1.24em;
+  line-height: 0.8;
+  letter-spacing: -0.04em;
+  text-transform: none;
+}
+.home-contact-intro > p {
+  max-width: 30em;
+  margin-top: clamp(24px, 3vw, 44px);
+  color: var(--form-soft);
+  font-size: clamp(1rem, 1.3vw, 1.25rem);
+}
+.home-contact-intro ul { margin-top: clamp(18px, 2.2vw, 32px); }
+.home-contact-intro li {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 16px;
+  border-top: 1px solid rgb(243 241 234 / 28%);
+}
+.home-contact-intro li a {
+  padding-block: 0.6em;
+  font-size: clamp(1.1rem, 1.75vw, 1.75rem);
+  font-weight: 620;
+  letter-spacing: -0.035em;
+  text-decoration: underline transparent;
+  text-decoration-thickness: 0.1em;
+  text-underline-offset: 0.2em;
+  transition: text-decoration-color 180ms ease;
+}
+.home-contact-intro li a:is(:hover, :focus-visible) { text-decoration-color: var(--lime); }
+.home-contact-intro li span { color: var(--form-soft); font-size: 0.92rem; }
+@media (max-width: 860px) {
+  .home-contact { grid-template-columns: minmax(0, 1fr); }
+  .home-contact h2 { font-size: 23vw; }
+}

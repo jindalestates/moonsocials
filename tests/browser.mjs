@@ -1,7 +1,6 @@
 import assert from "node:assert/strict";
 import { mkdir } from "node:fs/promises";
 import { chromium } from "playwright";
-import sharp from "sharp";
 
 const url = process.env.TEST_URL || "http://127.0.0.1:3001";
 const output = "qa-output";
@@ -40,14 +39,12 @@ async function checkWidth([width, height]) {
   page.setDefaultTimeout(8000);
   try {
     watch(page);
-    await page.goto(url);
+    await page.goto(url, { waitUntil: "domcontentloaded" });
     await page.evaluate(() => document.fonts.ready);
     assert.equal(await page.locator("h1").count(), 1);
     assert.equal(await page.locator("#work video").count(), 6);
     await page.locator("#work").evaluate((el) => el.scrollIntoView({ behavior: "instant" }));
     await page.locator(".reel-universe").waitFor({ state: "visible" });
-    assert.equal(await page.locator(".reel-universe[data-quality]").count(), 0);
-    assert.equal(await page.locator(".reel-universe canvas").isVisible(), false);
     assert.ok(await page.locator("#work video").evaluateAll((videos) => videos.every((v) => v.paused)));
     assert.equal(await page.locator(".moon-host").getAttribute("inert"), null);
     await page.evaluate(() => window.scrollTo({ top: 0, behavior: "instant" }));
@@ -55,13 +52,17 @@ async function checkWidth([width, height]) {
       () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
     );
     assert.ok(overflow <= 1, `horizontal overflow ${overflow}px at ${width}`);
-    await page.evaluate(() =>
-      Promise.all(
-        [...document.images].map((img) =>
-          img.complete ? null : new Promise((r) => (img.onload = img.onerror = r)),
-        ),
-      ),
-    );
+    await page.evaluate(async () => {
+      const images = [...document.images];
+      await Promise.all(images.map(async (image) => {
+        image.loading = "eager";
+        try {
+          await image.decode();
+        } catch {
+          // The broken-image assertion below reports decode failures.
+        }
+      }));
+    });
     const broken = await page.evaluate(() =>
       [...document.images]
         .filter((img) => img.getAttribute("src") && img.complete && img.naturalWidth === 0)
@@ -88,6 +89,7 @@ try {
   const sky = page.locator(".reel-universe");
   await moon.locator("canvas").waitFor();
   assert.equal(await sky.isVisible(), false);
+  assert.equal(await page.locator(".hero-copy").evaluate(el => getComputedStyle(el).opacity), "1");
   assert.ok(await page.locator("#about").evaluate(el => el.offsetTop > innerHeight * 1.2),
     "the opening camera has extra scroll distance");
   const home = await moon.boundingBox();
@@ -95,47 +97,65 @@ try {
   for (const id of ["#about", "#services"]) {
     await jump(page.locator(id));
     await page.waitForFunction((id) => document.querySelector(id).style.getPropertyValue("--reveal") === "1", id);
+    if (id === "#about")
+      assert.equal(await page.locator(".hero-copy").evaluate(el => getComputedStyle(el).opacity), "0",
+        "the opening copy fades as the page scrolls into About");
     assert.ok((await moon.boundingBox()).x < home.x);
     assert.equal(await sky.isVisible(), false, "the original moon and sky stay through Services");
   }
-  await page.locator(".service-list button").first().click();
-  await page.locator(".service-detail[open]").waitFor();
-  await page.keyboard.press("Escape");
-  await page.locator(".service-detail").waitFor({ state: "hidden" });
+  assert.equal(await page.locator("#services dialog, #services button").count(), 0, "services read in place, without a dialog");
+  assert.equal(await page.locator(".service-cards > li").count(), 5);
   // Restore neutral pointer parallax before comparing with the opening frame.
   await page.mouse.move(540, 320);
 
   const stops = page.locator("#work .reel-stop");
   const phone = page.locator(".reel-phone");
   assert.equal(await phone.count(), 1);
+  await jump(stops.first());
+  await phone.waitFor();
+  const centeredPhone = await phone.boundingBox();
+  assert.ok(Math.abs(centeredPhone.x + centeredPhone.width / 2 - 540) < 1,
+    "the featured reel stays centered");
+  assert.ok(centeredPhone.width >= 220, "the featured reel is larger than the previous layout");
   assert.equal(await phone.locator("video[controls]").count(), 0);
   let frame;
-  const views = [];
+  // Scrolling tips the phone for a moment. It must come to rest, and always
+  // in the same place.
+  const rest = async () => {
+    await page.waitForFunction(() => {
+      const { x, y, width } = document.querySelector(".reel-phone").getBoundingClientRect();
+      const now = [x, y, width], before = window.phoneBox;
+      window.phoneBox = now;
+      window.phoneRest = before?.every((v, i) => Math.abs(v - now[i]) < 0.01) ? (window.phoneRest ?? 0) + 1 : 0;
+      return window.phoneRest >= 8;
+    }, null, { timeout: 5000 });
+    await page.evaluate(() => { delete window.phoneBox; delete window.phoneRest; });
+    return phone.boundingBox();
+  };
+  const still = (box) => Object.keys(frame).every((key) => Math.abs(box[key] - frame[key]) < 1);
+  const clients = ["disney", "nne", "glenwalk", "ll", "sapna", "glenjourneys"];
   for (const i of [0, 1, 2, 3, 4, 5, 0]) {
     await jump(stops.nth(i));
     await page.waitForFunction((index) => {
       const moon = document.querySelector(".moon-host");
       const videos = [...document.querySelectorAll("#work video")];
-      const universe = document.querySelector(".reel-universe[data-quality]");
-      return moon.inert && universe && getComputedStyle(universe.querySelector("canvas")).opacity === "1"
+      const universe = document.querySelector(".reel-universe");
+      return moon.inert && universe && Number(getComputedStyle(universe).opacity) > 0
         && videos.every((v, i) => i === index ? !v.inert && !v.paused && v.readyState >= 2 : v.inert && v.paused);
     }, i);
     assert.equal(await moon.isVisible(), false);
     assert.equal(await page.locator(".space-sky").isVisible(), false);
     assert.equal(await sky.evaluate(el => getComputedStyle(el).pointerEvents), "none");
-    // Sample the unobstructed sky between the type and phone. Compare broad
-    // light patterns so a little star twinkle never affects the result.
-    const image = await page.screenshot({clip: { x: 360, y: 365, width: 275, height: 206 }});
-    views.push(await sharp(image).resize(24, 18).greyscale().raw().toBuffer());
-    const video = await phone.boundingBox();
+    assert.equal(await page.locator(".reel-case").getAttribute("href"), "/work/" + clients[i]);
+    assert.ok(await page.locator(".gallery-peek a").count() >= 1);
+    const video = await rest();
     frame ??= video;
-    assert.deepEqual(video, frame, "the phone stays fixed across reels");
+    assert.ok(still(video), "the phone stays fixed across reels");
   }
-  const difference = (a, b) => a.reduce((sum, value, i) => sum + Math.abs(value - b[i]), 0) / a.length;
-  for (let i = 1; i < views.length; i++) {
-    assert.ok(difference(views[i], views[i - 1]) > 6, `a new view at stop ${i + 1}`);
-  }
-  assert.ok(difference(views[0], views.at(-1)) < 5, "returning to the first reel restores its galaxy");
+  const firstReelOffset = await phone.locator(".reel-feed").evaluate((feed) =>
+    Math.abs(new DOMMatrix(getComputedStyle(feed).transform).m42 / feed.offsetHeight),
+  );
+  assert.ok(firstReelOffset < 0.002, "returning to the first reel resets the feed position");
   await phone.locator(".reel-playback").click();
   await page.mouse.move(540, 320);
   await page.waitForFunction(() => document.querySelector(".reel-feed video").paused);
@@ -151,7 +171,7 @@ try {
       && Math.abs(seam - second.getBoundingClientRect().top) < 1
       && Math.abs(seam - screen.top - screen.height / 2) < 5;
   });
-  assert.deepEqual(await phone.boundingBox(), frame, "the frame stays still during the swipe");
+  assert.ok(still(await rest()), "the frame stays still during the swipe");
   await jump(stops.first());
   await page.waitForFunction(() => !document.querySelector(".reel-feed video").inert);
   await page.mouse.wheel(0, 480);
@@ -189,8 +209,7 @@ try {
       const feed = document.querySelector(".reel-feed");
       const progress = -stop.getBoundingClientRect().top / stop.offsetHeight;
       const offset = -new DOMMatrix(getComputedStyle(feed).transform).m42 / feed.offsetHeight;
-      return Math.abs(progress - target) < 0.002 && Math.abs(offset - progress) < 0.003
-        && !!document.querySelector(".reel-universe[data-quality]");
+      return Math.abs(progress - target) < 0.002 && Math.abs(offset - progress) < 0.003;
     }, (700 - y) / 844);
   }
   await touch("touchEnd");
@@ -204,11 +223,11 @@ try {
     await page.setViewportSize({ width, height });
     await page.waitForFunction((w) => {
       const stop = document.querySelectorAll(".reel-stop")[1];
-      return document.querySelector(".reel-universe canvas").clientWidth === w
+      return document.querySelector(".reel-universe video").clientWidth === w
         && Math.abs(stop.getBoundingClientRect().top) < 1
         && !document.querySelector(".reel-feed video:nth-child(2)").inert;
     }, width);
-    const caption = await page.locator(".reel-copy").boundingBox();
+    const caption = await page.locator(".reel-story").boundingBox();
     const device = await phone.boundingBox();
     assert.ok(Math.max(device.x - caption.x - caption.width, device.y - caption.y - caption.height) > 8,
       "the phone and caption remain separated after rotation");
@@ -220,9 +239,9 @@ try {
     await page.waitForFunction((reduce) => {
       const last = document.querySelector(".reel-stop:last-child");
       const video = document.querySelector(".reel-feed video:last-child");
-      const live = document.querySelector(".reel-universe[data-quality]");
+      const canvas = document.querySelector(".reel-universe video");
       return !video.inert && Math.abs(last.getBoundingClientRect().top) < 1
-        && (reduce ? !live && video.paused : !!live);
+        && (getComputedStyle(canvas).display !== "none") !== reduce && video.paused === reduce;
     }, reducedMotion === "reduce");
   }
   await page.close();
@@ -237,17 +256,15 @@ try {
   });
   await fallback.goto(url + "/#work");
   await fallback.locator(".reel-playback").waitFor();
-  assert.equal(await fallback.locator(".reel-universe[data-quality]").count(), 0);
-  assert.ok(await fallback.locator(".reel-universe").evaluate(el =>
-    getComputedStyle(el).backgroundImage.includes("preview-tall.webp")));
-  const nextLink = fallback.locator(".reel-copy .chapter-link");
+  assert.equal(await fallback.locator(".reel-universe").evaluate(el =>
+    getComputedStyle(el).backgroundColor), "rgb(3, 4, 10)");
+  const nextLink = fallback.locator(".reel-next");
   const nextHash = await nextLink.getAttribute("href");
   await nextLink.click();
   await fallback.waitForFunction(() => !document.querySelector(".reel-feed video:nth-child(2)").inert);
   await fallback.waitForFunction((hash) => location.hash === hash, nextHash);
   await fallback.reload();
   await fallback.waitForFunction(() => !document.querySelector(".reel-feed video:nth-child(2)").inert);
-  assert.equal(await fallback.locator(".reel-universe[data-quality]").count(), 0);
   await fallback.close();
 
   assert.deepEqual(errors, []);

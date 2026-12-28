@@ -48,7 +48,7 @@ try {
   const form = page.locator("form");
   await form.locator("[name=name]").fill("QA");
   await form.locator("[name=email]").fill("qa@example.com");
-  await form.locator("select").selectOption("Branding");
+  await form.getByText("Branding", { exact: true }).click();
   await form.locator("[name=details]").fill("Simulate failure");
   const button = form.locator("button");
   await button.click();

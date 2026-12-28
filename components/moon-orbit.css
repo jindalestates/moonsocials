@@ -4,6 +4,14 @@
   display: contents;
   pointer-events: none;
 }
+/* Set by moon-journey.ts. On the parts, because each number's own opacity is
+   animated along its path. */
+.moon-orbit li > div {
+  position: relative;
+  padding-right: clamp(22px, 1.9vw, 34px);
+  opacity: var(--orbit, 1);
+}
+.moon-float[data-orbit-away] .moon-orbit li,
 html[data-intro] .moon-orbit li {
   visibility: hidden;
 }
@@ -13,12 +21,11 @@ html[data-intro] .moon-orbit li {
   left: 0;
   opacity: 0;
   width: clamp(146px, 13vw, 230px);
-  padding-right: 20px;
   text-align: right;
   text-wrap: balance;
   font-size: clamp(12px, 0.87vw, 16px);
   line-height: 1.28;
-  text-shadow: 0 1px 4px #050608, 0 0 12px #050608, 0 0 24px #050608;
+  text-shadow: 0 1px 3px #161a26, 0 0 10px #161a26, 0 0 20px #161a26;
 }
 /* A number under the pointer is always shown in full, in front of the moon,
    so it can't stop behind the limb and vanish. */
@@ -26,29 +33,42 @@ html[data-intro] .moon-orbit li {
   opacity: 1 !important;
   z-index: 3 !important;
 }
-.moon-orbit li::before {
-  content: "";
+/* A soft shade that ends well inside its box, so it never shows an edge. */
+.orbit-shade {
   position: absolute;
-  inset: -24% -14%;
+  inset: -55% -16%;
   z-index: -1;
-  background: radial-gradient(ellipse, rgb(8 6 12 / 66%), rgb(8 6 12 / 26%) 52%, transparent 74%);
+  background: radial-gradient(closest-side, rgb(22 26 38 / 74%), rgb(22 26 38 / 46%) 45%, transparent);
   pointer-events: none;
 }
-.moon-orbit li::after {
-  content: "";
+.moon-orbit strong, .orbit-label, .moon-orbit small { display: block; }
+/* The star each number travels with, level with its digits. */
+.orbit-star {
+  --size: clamp(13px, 1.15vw, 20px);
   position: absolute;
-  top: 50%;
+  top: calc(clamp(28px, 2.5vw, 54px) * 0.55 - var(--size) / 2);
   right: 0;
-  translate: 50% -50%;
-  aspect-ratio: 1;
-  width: 3px;
+  width: var(--size);
+  height: var(--size);
+}
+.orbit-star svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  fill: #fff;
+  filter: drop-shadow(0 0 3px rgb(255 255 255 / 90%)) drop-shadow(0 0 9px rgb(190 210 255 / 75%));
 }
 @media (prefers-reduced-motion: no-preference) {
-  .moon-orbit li::after {
-    animation: space-twinkle 5.8s ease-in-out infinite;
-  }
-  .moon-orbit li:nth-child(3n + 2)::after { animation-delay: -2s; }
-  .moon-orbit li:nth-child(3n)::after { animation-delay: -4s; }
+  .orbit-star svg { animation: orbit-twinkle 2.6s ease-in-out infinite; }
+  .moon-orbit li:nth-child(3n + 2) .orbit-star svg { animation-duration: 3.3s; animation-delay: -1.2s; }
+  .moon-orbit li:nth-child(3n) .orbit-star svg { animation-duration: 2.9s; animation-delay: -2.1s; }
+}
+@keyframes orbit-twinkle {
+  0%, 100% { opacity: 1; transform: scale(1); }
+  30% { opacity: 0.3; transform: scale(0.55); }
+  48% { opacity: 1; transform: scale(1.2); }
+  62% { opacity: 0.65; transform: scale(0.8); }
 }
 .moon-orbit strong {
   display: block;
@@ -69,5 +89,6 @@ html[data-intro] .moon-orbit li {
 @media (max-height: 680px), (max-width: 420px) {
   .moon-orbit li { font-size: 11px; line-height: 1.15; }
   .moon-orbit strong { font-size: 24px; margin-bottom: 2px; }
+  .orbit-star { top: calc(24px * 0.55 - var(--size) / 2); }
   .moon-orbit small { margin-top: 3px; }
 }

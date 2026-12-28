@@ -1,4 +1,4 @@
-// Display order for the phone and the flight in components/universe/route.ts.
+// Display order for the phone and the reel stops.
 // Only the offline crater-light script still uses the old atlas coordinates.
 export const reelTour = [
   { slug: "disney-snow", x: 280, y: 884 },

@@ -1,5 +1,8 @@
 html:has(.moon-journey) {
   scroll-padding-top: 0;
+  /* A direct link to a reel should open at its stop. Lenis handles
+     deliberate navigation on the page once the site is interactive. */
+  scroll-behavior: auto;
   scrollbar-width: thin;
 }
 .moon-journey {
@@ -20,30 +23,22 @@ html:has(.moon-journey) {
     margin-top: calc(var(--crossing) - 100dvh);
     margin-bottom: calc(var(--crossing) - 100svh);
   }
-  #services { margin-bottom: 20svh; }
   /* Pass clicks through the transparent sky. */
   .scene[data-away] {
     pointer-events: none;
   }
-  .scene[data-away] .moon-orbit {
-    visibility: hidden;
-  }
-  .moon-orbit li {
-    filter: var(--result-light, none);
-  }
   /* Move the copy more slowly than the page without moving the anchors. */
-  .chapter:not(:has(:focus-visible)) > :is(.about-copy, .chapter-title, .service-list, .work-link) {
+  .chapter:not(:has(:focus-visible)) > :is(.about-copy, .chapter-title, .work-link) {
     transform: translate3d(0, var(--drift, 0px), 0);
   }
-  .chapter:not(:has(:focus-visible)) :is(.chapter-title, .about-text, .chapter-link, .service-list li) {
+  .chapter:not(:has(:focus-visible)) :is(.chapter-title, .about-text, .chapter-link) {
     --progress: clamp(0, calc((var(--reveal, 1) - var(--delay, 0)) / (1 - var(--delay, 0))), 1);
     translate: 0 calc((1 - var(--progress)) * 16px);
     opacity: var(--progress);
   }
   .chapter:not(:has(:focus-visible)) .work-link { opacity: var(--reveal, 1); }
-  .about-text, .service-list li { --delay: 0.06; }
-  .service-list li:nth-child(n+3) { --delay: 0.12; }
-  .chapter-link, .service-list li:nth-child(n+5) { --delay: 0.18; }
+  .about-text { --delay: 0.06; }
+  .chapter-link { --delay: 0.18; }
   .chapter[data-concealed]:not(:has(:focus-visible)) * {
     pointer-events: none;
   }
@@ -83,13 +78,6 @@ html:has(.moon-journey) {
   text-transform: uppercase;
   color: var(--accent);
 }
-.chapter-label::before {
-  content: "";
-  width: 16px;
-  aspect-ratio: 1;
-  border-radius: 50%;
-  box-shadow: inset 5px -2px currentColor;
-}
 .chapter-link {
   display: inline-flex;
   gap: 18px;
@@ -116,7 +104,7 @@ html:has(.moon-journey) {
 .about-copy {
   width: 48vw;
   pointer-events: auto;
-  text-shadow: 0 1px 16px #050608;
+  text-shadow: 0 1px 16px #161a26;
 }
 .about-copy .chapter-title {
   margin-block: clamp(22px, 4svh, 52px);
@@ -134,66 +122,6 @@ html:has(.moon-journey) {
   text-wrap: balance;
 }
 
-/* The service rows trace the two sides of the disc. */
-#services {
-  padding-top: max(calc(var(--bar) + 2svh), 13svh);
-}
-#services .chapter-title {
-  text-align: center;
-  text-shadow: 0 2px 32px #050608;
-}
-.service-list {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  align-items: center;
-  position: absolute;
-  inset: 37svh var(--gutter) 6svh;
-}
-.service-list li {
-  padding-inline-end: 28svh;
-}
-.service-list li:nth-child(n+3) { padding-inline-end: 42svh; }
-.service-list li:nth-child(n+5) { padding-inline-end: 48svh; }
-.service-list li:nth-child(even) { direction: rtl; }
-.service-list button {
-  width: 100%;
-  min-height: 52px;
-  display: flex;
-  align-items: center;
-  gap: clamp(10px, 1.2vw, 24px);
-  font-size: clamp(1.1rem, 1.6vw, 2rem);
-  line-height: 1.12;
-  letter-spacing: -0.035em;
-  text-align: start;
-  text-shadow: 0 1px 12px #050608;
-}
-.service-number {
-  display: none;
-}
-.service-line {
-  height: 1px;
-  flex: 1 0 20px;
-  background: rgb(243 241 234 / 48%);
-  transition: background 200ms;
-}
-.service-list svg {
-  flex: none;
-  width: 34px;
-  height: 34px;
-  padding: 7px;
-  border-radius: 50%;
-  border: 1px solid #f3f1eab0;
-  background: #080709b0;
-  transition: background 200ms, color 200ms, rotate 200ms;
-}
-.service-list button:is(:hover, :focus-visible) .service-line {
-  background: var(--paper);
-}
-.service-list button:is(:hover, :focus-visible) svg {
-  rotate: 90deg;
-  background: var(--paper);
-  color: #050608;
-}
 .work-link {
   position: absolute;
   bottom: 5svh;
@@ -213,49 +141,6 @@ html:has(.moon-journey) {
 }
 .work-link:hover { background: var(--paper); color: var(--ink); }
 
-html:has(.service-detail[open]) {
-  overflow: hidden;
-}
-.service-detail {
-  margin: auto;
-  width: min(90vw, 38rem);
-  max-height: 90dvh;
-  padding: clamp(24px, 4vw, 48px);
-  color: var(--paper);
-  background: #0c0c10;
-  border: 1px solid var(--line);
-  border-radius: 16px;
-  overscroll-behavior: contain;
-}
-.service-bar {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-}
-.service-detail h3 {
-  margin: 0.65em 0 0.45em;
-  font-size: clamp(2rem, 5vw, 3.75rem);
-  font-weight: 550;
-  line-height: 1;
-  letter-spacing: -0.045em;
-  text-wrap: balance;
-}
-.service-detail > p {
-  color: #d6d4d1;
-  line-height: 1.55;
-}
-.service-detail ul {
-  margin-top: 1.5rem;
-  column-count: 2;
-  column-width: 11rem;
-}
-.service-detail li {
-  padding-block: 0.65em;
-  border-top: 1px solid var(--line);
-  font-size: 0.9rem;
-  break-inside: avoid;
-}
-
 @media (max-aspect-ratio: 1/1), (max-width: 720px) {
   .moon-journey { --stack-about: 1; }
   #about {
@@ -267,36 +152,6 @@ html:has(.service-detail[open]) {
   .about-copy .chapter-title { margin-block: 0.3em; }
 }
 
-@media (max-aspect-ratio: 3/2), (max-width: 1023px), (max-height: 580px) {
-  #services {
-    --horizon: 1;
-    padding-block: max(calc(var(--bar) + 1rem), 12svh) 26svh;
-  }
-  .service-list {
-    display: block;
-    position: static;
-    margin: clamp(24px, 5svh, 54px) auto 0;
-    max-width: 42rem;
-    border-bottom: 1px solid var(--line);
-  }
-  .service-list li:nth-child(n) {
-    direction: ltr;
-    padding: 0;
-    border-top: 1px solid var(--line);
-  }
-  .service-list button {
-    min-height: clamp(48px, 6.8svh, 76px);
-    font-size: clamp(1.1rem, 4.5vw, 1.7rem);
-  }
-  .service-number {
-    display: inline;
-    font-size: 0.7rem;
-    letter-spacing: 0.08em;
-    color: #c5bfb8;
-  }
-  .service-line { visibility: hidden; flex-basis: 0; }
-  .service-list svg { width: 28px; height: 28px; padding: 5px; }
-}
 @media (prefers-reduced-motion: reduce), (scripting: none) {
   #about { padding-top: var(--bar); }
   .about-copy { margin-inline: auto; }
@@ -311,17 +166,18 @@ html:has(.service-detail[open]) {
   position: fixed;
   inset: 0;
   z-index: -1;
+  overflow: hidden;
   visibility: hidden;
   pointer-events: none;
-  background: #03040a url("/bg/universe/preview-wide.webp") 47.5% 68% / cover;
+  background: #03040a url("/bg/space-zoom-poster.jpg") 50% 50% / cover;
 }
-.reel-universe canvas {
+.reel-universe video {
+  position: absolute;
+  inset: 0;
   width: 100%;
   height: 100%;
-  opacity: 0;
-  transition: opacity 480ms ease;
+  object-fit: cover;
 }
-.reel-universe[data-quality] canvas { opacity: 1; }
 .reel-universe::after {
   content: "";
   position: absolute;
@@ -331,41 +187,20 @@ html:has(.service-detail[open]) {
     radial-gradient(ellipse 80% 80% at center, transparent 49%, rgb(2 2 5 / 64%));
 }
 @media (max-aspect-ratio: 6/5), (max-width: 760px) and (orientation: portrait) {
-  .reel-universe {
-    background-image: url("/bg/universe/preview-tall.webp");
-    background-position: 23% 88%;
-  }
   .reel-universe::after {
     background: linear-gradient(#020205c9, #02020597 28%, transparent 57%, transparent 90%, #02020580);
   }
 }
 @media (prefers-reduced-motion: reduce) {
-  .reel-universe canvas { display: none; }
+  .reel-universe video { display: none; }
 }
 .reel-stop { height: 100svh; }
 .reel-stop:last-child { height: 100dvh; }
 .reel-stage {
-  --phone-width: min(268px, calc(40.6svh - 37px), 32vw);
   position: sticky;
   top: 0;
   height: 100dvh;
   margin-bottom: -100dvh;
-}
-.reel-copy, .reel-phone {
-  position: absolute;
-  pointer-events: auto;
-}
-.reel-copy {
-  left: 14vw;
-  right: calc(20vw + var(--phone-width));
-  top: 42%;
-  translate: 0 -50%;
-  text-shadow: 0 1px 14px #050608;
-}
-.reel-phone {
-  width: var(--phone-width);
-  right: 16vw;
-  bottom: 21.3%;
 }
 @media (prefers-reduced-motion: no-preference) and (scripting: enabled) {
   .reel-stage {
@@ -374,65 +209,11 @@ html:has(.service-detail[open]) {
     margin: 0;
     opacity: var(--stage-opacity, 0);
     visibility: var(--stage-visibility, hidden);
+    translate: 0 var(--stage-exit, 0);
   }
 }
 @media (scripting: none) {
   .reel-stage { display: none; }
   .reel-stop, .reel-stop:last-child { height: auto; padding: 2rem var(--gutter); }
   .reel-stop a { pointer-events: auto; }
-}
-.reel-copy .chapter-label {
-  font: 500 clamp(0.9375rem, 1.1vw, 1.125rem)/1.3 var(--reel-counter), var(--sans), sans-serif;
-  font-variant-numeric: tabular-nums;
-  text-transform: none;
-  letter-spacing: -0.02em;
-}
-.reel-copy h3 {
-  margin: 0.32em 0;
-  font-size: clamp(2.5rem, 5.4vw, 8rem);
-  font-weight: 500;
-  font-variation-settings: "opsz" 34;
-  letter-spacing: -0.015em;
-  line-height: 1.04;
-  text-wrap: balance;
-}
-.reel-result {
-  color: #d6d4d1;
-  font-size: clamp(1rem, 1.3vw, 1.5rem);
-  text-wrap: balance;
-  line-height: 1.35;
-}
-.reel-result strong {
-  display: block;
-  color: var(--paper);
-  font-size: 1.85em;
-  letter-spacing: -0.04em;
-}
-@media (max-aspect-ratio: 6/5), (max-width: 760px) and (orientation: portrait) {
-  .reel-stage { --phone-width: min(268px, 60vw, 26.5svh, calc(42.8svh - 132px)); }
-  .reel-phone {
-    right: calc(50% - var(--phone-width) / 2);
-    bottom: 16.8%;
-  }
-  .reel-copy {
-    inset: calc(var(--bar) + 2svh) var(--gutter) auto;
-    translate: none;
-  }
-  .reel-copy h3 { margin-block: 0.2em; font-size: min(9.5vw, 5.7svh, 4rem); }
-  .reel-result strong { display: inline; font-size: 1.25em; }
-  .reel-copy .chapter-link { margin-top: 8px; font-size: 0.88rem; }
-}
-@media (min-aspect-ratio: 6/5) and (max-height: 600px) {
-  .reel-stage { --phone-width: min(31vw, 31svh); }
-  .reel-copy { left: 8vw; top: 47%; }
-  .reel-copy h3 { font-size: min(7vw, 11svh); margin-block: 0.2em; }
-  .reel-result { font-size: 0.9rem; }
-  .reel-result strong { display: inline; font-size: 1.2em; }
-  .reel-copy .chapter-link { margin-top: 4px; }
-}
-@media (max-width: 580px) and (max-height: 670px) and (orientation: portrait) {
-  .reel-stage { --phone-width: min(58vw, 24svh, calc(44svh - 124px)); }
-  .reel-phone { bottom: 14%; }
-  .reel-copy h3 { margin-block: 0.2em; font-size: min(9.5vw, 2.1rem); }
-  .reel-copy .chapter-link { margin-top: 0; }
 }

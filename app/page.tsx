@@ -3,11 +3,18 @@ import { contact, site, socials, founder } from "@/lib/content";
 import Navigation from "@/components/navigation";
 import Hero from "@/components/hero";
 import Intro from "@/components/intro";
+import SpaceBackground from "@/components/space-background";
 import Services from "@/components/services";
+import ClientWall from "@/components/client-wall";
 import ReelSequence from "@/components/reel-sequence";
+import { reelClients } from "@/lib/reel-clients";
+import SelectedWork from "@/components/selected-work";
+import HomeSections from "@/components/home-sections";
+import SiteFooter from "@/components/site-footer";
 import ScrollFx from "@/components/scroll-fx";
 import { ArrowDown } from "lucide-react";
 import "./journey.css";
+import "./home-sections.css";
 import { preload } from "react-dom";
 
 export const metadata = {
@@ -37,13 +44,16 @@ export default async function Home() {
     telephone: contact.phone,
     address: {
       "@type": "PostalAddress",
-      addressLocality: "Mumbai",
+      streetAddress: contact.street,
+      addressLocality: contact.city,
+      postalCode: contact.postcode,
       addressCountry: "IN",
     },
     sameAs: socials.filter((s) => s.label === "Instagram").map((s) => s.url),
   };
   return (
     <>
+      <SpaceBackground />
       <Intro />
       <a className="skip" href="#main">
         Skip to content
@@ -51,13 +61,21 @@ export default async function Home() {
       <Navigation />
       <main id="main" className="moon-journey">
         <div className="reel-universe" aria-hidden="true">
-          <canvas />
+          <video
+            src="/bg/space-zoom.mp4"
+            poster="/bg/space-zoom-poster.jpg"
+            muted
+            loop
+            playsInline
+            preload="none"
+            disablePictureInPicture
+          />
         </div>
         <Hero />
         <section id="about" aria-labelledby="about-title" className="chapter gutter">
           <div className="about-copy">
             <h2 id="about-title" className="chapter-title">
-              We’re <em>Moon Socials.</em>
+              We’re <em>Moon Socials</em>
             </h2>
             <p className="about-text">
               We build brand identities and run social channels from our studio in Mumbai.
@@ -69,9 +87,13 @@ export default async function Home() {
             </a>
           </div>
         </section>
+        <ClientWall />
         <Services />
-        <ReelSequence />
+        <SelectedWork />
+        <ReelSequence clients={reelClients} />
+        <HomeSections />
       </main>
+      <SiteFooter />
       <ScrollFx />
       <script
         type="application/ld+json"

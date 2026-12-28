@@ -16,14 +16,15 @@ export default function Hero() {
 
   return (
     <section className="scene" aria-labelledby="hero-title">
-      <h1 id="hero-title" className="sr-only">
-        Social media and branding agency in Mumbai
-      </h1>
-      <p className="hero-line" aria-hidden="true">
-        <span className="hero-line-bold">Brands people</span>
-        <em className="hero-line-serif">stop scrolling</em>
-        <span className="hero-line-bold">for.</span>
-      </p>
+      <div className="hero-copy">
+        <h1 id="hero-title" className="hero-line">
+          <span className="hero-line-bold">Brands<br /> people</span>
+          <em className="hero-line-serif"> <span className="hero-mark">stop scrolling</span> for</em>
+        </h1>
+        <div className="hero-intro">
+          <p>Brand strategy, design and social content from our studio in Mumbai.</p>
+        </div>
+      </div>
       {/* The wrapper takes the cursor effect; the moon inside takes the drag. */}
       <div className="moon-float" ref={moonFloat}>
         <button

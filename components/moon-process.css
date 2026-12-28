@@ -1,0 +1,138 @@
+/* The steps as a filling moon (see moon-process.tsx). */
+.moon-process {
+  position: relative;
+  z-index: 4;
+  background: #07080f;
+}
+/* A quiet field of stars; only its opacity moves. */
+.moon-process-stage::before, .moon-process-stage::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: url("/bg/stars-a.svg") 0 0 / 620px;
+  pointer-events: none;
+}
+.moon-process-stage::after { background: url("/bg/stars-b.svg") 180px 90px / 830px; }
+.moon-process-stage { position: relative; }
+.moon-process-stage > * { position: relative; z-index: 1; }
+@media (prefers-reduced-motion: no-preference) {
+  .moon-process-stage::before { animation: star-breathe 5s ease-in-out infinite alternate; }
+  .moon-process-stage::after { animation: star-breathe 7.4s ease-in-out -3s infinite alternate; }
+}
+@keyframes star-breathe { from { opacity: 0.45; } }
+.moon-process-stage {
+  display: grid;
+  gap: clamp(32px, 6vw, 80px);
+  justify-items: center;
+  padding-block: clamp(72px, 10vw, 140px);
+}
+.moon-process h2 {
+  font-size: clamp(2.8rem, 8vw, 8rem);
+  font-weight: 800;
+  line-height: 1;
+  letter-spacing: -0.055em;
+}
+.moon-process-moon {
+  width: min(70vw, 420px);
+  overflow: visible;
+}
+.moon-body { fill: #07080f; }
+.moon-dark { opacity: 0.11; }
+.moon-drawing { stroke: var(--accent); fill: none; }
+.moon-guide { stroke-width: 0.6; stroke-dasharray: 3 5; opacity: 0.32; }
+.moon-dots { stroke-width: 1.1; stroke-dasharray: 0.1 3.4; stroke-linecap: round; opacity: 0.85; }
+.moon-arm { stroke-width: 1; }
+.moon-drawing :is(rect, circle:not(.moon-dots)) { fill: var(--accent); stroke: none; }
+.moon-process ol {
+  display: grid;
+  gap: 32px;
+  width: min(100%, 60rem);
+}
+.moon-process li {
+  display: grid;
+  grid-template-columns: minmax(0, 0.7fr) minmax(0, 1.3fr);
+  gap: 24px;
+  align-items: baseline;
+}
+.moon-process h3 {
+  font-size: clamp(1.8rem, 4.4vw, 4.4rem);
+  font-weight: 650;
+  line-height: 1;
+  letter-spacing: -0.055em;
+}
+.moon-process li p {
+  max-width: 30ch;
+  color: #dcd9d3;
+  font-size: clamp(1rem, 1.35vw, 1.35rem);
+  line-height: 1.5;
+}
+
+@media (prefers-reduced-motion: no-preference) and (scripting: enabled) {
+  .moon-process { height: 400svh; }
+  .moon-process-stage {
+    position: sticky;
+    top: 0;
+    display: block;
+    height: 100svh;
+    padding-block: 0;
+    overflow: clip;
+  }
+  .moon-process .moon-process-stage h2 {
+    position: absolute;
+    top: calc(50% + var(--bar) / 2);
+    left: 50%;
+    z-index: 2;
+    /* Sized so the whole line fits the screen, in front of the moon. */
+    font-size: min(16.5vw, 46svh);
+    letter-spacing: -0.065em;
+    white-space: nowrap;
+    transform: translate3d(calc(-50% + 105vw), -50%, 0);
+  }
+  .moon-process-stage > .moon-process-moon {
+    position: absolute;
+    top: calc(50% + var(--bar) / 2);
+    left: 50%;
+    width: min(76svh, 46vw);
+    transform: translate(-50%, -50%);
+  }
+  .moon-process-stage > ol { position: static; }
+  .moon-process li {
+    z-index: 2;
+    position: absolute;
+    top: calc(50% + var(--bar) / 2);
+    left: var(--gutter);
+    right: var(--gutter);
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    align-items: center;
+    column-gap: min(58svh, 36vw);
+    opacity: 0;
+    transform: translateY(-50%);
+    pointer-events: none;
+  }
+  .moon-process li h3 { transform: translate3d(0, calc(var(--shift, 0) * 1px), 0); }
+  .moon-process li p {
+    justify-self: end;
+    max-width: 27ch;
+    transform: translate3d(0, calc(var(--shift, 0) * -1px), 0);
+  }
+}
+/* Upright screens: the name above the moon, the detail below it. */
+@media (prefers-reduced-motion: no-preference) and (scripting: enabled) and (max-aspect-ratio: 1/1) {
+  .moon-process { height: 340svh; }
+  .moon-process-stage > .moon-process-moon { width: min(100vw, 58svh); }
+  .moon-process li {
+    top: calc(var(--bar) + 4svh);
+    bottom: 5svh;
+    grid-template-columns: 1fr;
+    align-content: space-between;
+    justify-items: center;
+    text-align: center;
+    transform: none;
+  }
+  .moon-process li h3 { font-size: clamp(2.6rem, 13vw, 6rem); }
+  .moon-process li p { justify-self: center; max-width: 34ch; }
+}
+@media (max-width: 560px) and (prefers-reduced-motion: reduce) {
+  .moon-process li { grid-template-columns: 1fr; gap: 8px; }
+}

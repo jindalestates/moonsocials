@@ -26,6 +26,11 @@ test("keeps optional information when supplied", () => {
     ),
   );
 });
+test("accepts an optional phone number in any country's format", () => {
+  for (const phone of ["+91 96192 20522", "(022) 2345-6789", "9619220522"])
+    assert.ok(formatBrief(parse({ phone })).includes("\nPhone: " + phone + "\n"));
+  for (const phone of ["12345", "call me", "+91 96192 20522 x"]) assert.equal(parse({ phone }), null);
+});
 test("rejects malformed data, empty fields, header injection and spam", () => {
   for (const extra of [
     { name: " " },

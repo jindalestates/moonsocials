@@ -12,7 +12,10 @@ export const contact = {
   whatsapp: "https://wa.me/919619220522",
   instagram: "https://www.instagram.com/moonsocials.in/",
   instagramHandle: "@moonsocials.in",
-  location: "Tardeo, Mumbai",
+  linkedin: "https://www.linkedin.com/company/moon-socials/",
+  street: "Office number 3, first floor, Kailas Nagar Building, Tardeo Road",
+  city: "Mumbai",
+  postcode: "400007",
 };
 
 export const stats = [
@@ -79,9 +82,9 @@ export const featured: Feature[] = [
     theme: "light",
     did: ["Social media marketing", "Release campaigns", "Reels"],
     background:
-      "Disney India needed sustained buzz across three big-screen releases: live-action Snow White, Lilo & Stitch and Pixar’s Elio.",
+      "Disney India wanted to keep audiences engaged across three cinema releases, from live-action Snow White and Lilo & Stitch to Pixar’s Elio.",
     solution:
-      "Trending reels, critic-quote creatives and character-led series such as the Stitchionary, the Missing posters and Mother’s Day, plus launch and bookings assets across platforms.",
+      "We turned reviews into Snow White posters, put up missing notices for Stitch and invited families to book seats for Elio. Each release had its own voice on social.",
     results: [
       ["54M+", "reach, Snow White"],
       ["278K+", "engagements"],
@@ -100,14 +103,14 @@ export const featured: Feature[] = [
     theme: "dark",
     did: ["Social media marketing", "Content shoots", "Nightlife activations"],
     background:
-      "Badshah’s new vodka needed to feel as bold and unapologetic as the artist behind it, on a crowded premium spirits shelf.",
+      "For the launch of Badshah’s vodka, Shelter 6, we brought the energy of his live shows to the brand’s social channels.",
     solution:
-      "End-to-end creative and digital: campaign ideation, high-impact shoots, a culturally loud visual identity and party-led content like Crocs × Lego.",
+      "We built the look around cobalt blue, bold type and nightlife photography. The team shot the launch content and created films for moments like Halloween.",
     results: [["5.4K+", "followers on a brand-new handle"]],
     media: [
-      { type: "image", src: "/work/shots.jpg", alt: "Badshah holding Shelter 6 vodka" },
+      { type: "image", src: "/work/shots.jpg", alt: "Shelter 6 shot glasses in cobalt blue" },
       { type: "reel", slug: "s6-halloween", alt: "Shelter 6 Halloween reel" },
-      { type: "image", src: "/work/nopary.jpg", alt: "Shelter 6 party creative" },
+      { type: "image", src: "/work/nopary.jpg", alt: "Badshah in the No Party Without Shelter 6 poster" },
       { type: "image", src: "/work/s6cam.jpg", alt: "Shelter 6 campaign shoot" },
     ],
   },
@@ -118,9 +121,9 @@ export const featured: Feature[] = [
     theme: "navy",
     did: ["Social media marketing", "Photo & video shoots", "Offline initiatives"],
     background:
-      "A new pan-Asian quick-service brand opening 51 outlets across Mumbai, starting with no presence on social.",
+      "Nom Nom Express was opening 51 outlets across Mumbai and starting its social channels from scratch.",
     solution:
-      "We launched the brand on social alongside the openings, built stories around its character Nommy, shot bold food-first creatives and devised offline initiatives to widen reach.",
+      "We introduced Nommy, the brand’s mascot, alongside close-ups of the food. A film with Farah Khan drew 1.2 million organic views.",
     results: [
       ["1.2M", "organic views, one reel"],
       ["51", "outlets launched"],
@@ -216,7 +219,7 @@ export const services = [
     title: "Performance Marketing",
     detail: "We test paid campaigns against a goal you care about, like qualified enquiries or purchases, and move spend towards the creative and audiences that deliver.",
     includes: ["Media planning", "Meta & LinkedIn ads", "Google Ads", "Lead generation", "Funnels & retargeting", "Analytics"],
-    image: "/work/llboard.jpg",
+    image: "/work/jjj.jpg",
     proof: "Living Liquidz · 37x ROAS",
   },
   {
@@ -251,15 +254,17 @@ export const founder = {
 };
 
 export const navigation = [
-  ["home", "Home"],
-  ["about", "About us"],
-  ["services", "Services"],
-  ["work", "Work"],
-  ["contact", "Contact"],
+  { id: "home", label: "Home", href: "/#main" },
+  { id: "about", label: "About us", href: "/#about" },
+  { id: "services", label: "Services", href: "/#services" },
+  { id: "work", label: "Work", href: "/#selected-work" },
+  { id: "reels", label: "Reels", href: "/#work" },
+  { id: "contact", label: "Contact us", href: "/contact" },
 ];
 
-export const socials: { label: "Instagram" | "WhatsApp"; url: string }[] = [
+export const socials: { label: "Instagram" | "LinkedIn" | "WhatsApp"; url: string }[] = [
   { label: "Instagram", url: contact.instagram },
+  { label: "LinkedIn", url: contact.linkedin },
   { label: "WhatsApp", url: contact.whatsapp },
 ];
 

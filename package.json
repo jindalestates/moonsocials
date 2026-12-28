@@ -13,7 +13,7 @@
     "lint": "eslint .",
     "typecheck": "next typegen && tsc --noEmit",
     "test": "node --test tests/*.test.mjs",
-    "test:browser": "node tests/browser.mjs",
+    "test:browser": "node tests/browser.mjs && node tests/portfolio-browser.mjs && node tests/reel-scroll.mjs",
     "test:delivery": "node tests/delivery.mjs"
   },
   "dependencies": {
