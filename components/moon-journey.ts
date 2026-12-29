@@ -34,8 +34,7 @@ export function createMoonJourney(moon: HTMLElement) {
   const reduced = matchMedia("(prefers-reduced-motion: reduce)");
   let position = 0;
 
-  // Read layout only on resize. The float's local transform belongs to the
-  // pointer, so measure the original, untransformed centre for every leg.
+  // Read layout only on resize.
   function measure() {
     const w = scene.clientWidth;
     const h = scene.clientHeight;
@@ -89,9 +88,7 @@ export function createMoonJourney(moon: HTMLElement) {
     const y = rise * (aboutY - homeY) + second * (servicesY - aboutY)
       + mix * h * 0.68
       - h * 0.13 * Math.sin(rise * Math.PI) + h * 0.085 * Math.sin(second * Math.PI);
-    // Individual translate composes with, and never replaces, the cursor transform.
-    moon.style.translate = position ? `calc(50% + ${x}px) ${y}px` : "";
-    moon.style.setProperty("--float-weight", String(1 - mix));
+        moon.style.translate = position ? `calc(50% + ${x}px) ${y}px` : "";
 
     if (arrival > 0) {
       // Lenis already eases the swipe. Write both visuals in this same tick,

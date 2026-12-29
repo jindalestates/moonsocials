@@ -3,8 +3,8 @@
 ## Review the site
 
 1. On the homepage, check the wordmark and menu, then choose **Watch the reels**. The phone stays centred and the space backdrop fades out as the reel settles.
-2. Open **Gallery** to see supporting work without losing the current reel. Choose **View project** for the complete client page.
-3. Try `/work/disney` for two films and campaign artwork, `/work/ll` for the feed redesign and `/work/maison` for details from a single presentation board.
+2. Open **Gallery** to see supporting work without losing the current reel.
+3. Brands have no pages of their own. Their work is in the reels' galleries, the services and the photo spiral.
 4. Open client pages from the reels, services and photo spiral on the homepage. There is no separate work index. The collection contains 12 films and 63 stills. Five clients have one supplied board each. Close-ups of those boards do not increase the project or artwork count.
 5. Check the email, WhatsApp and Instagram links on `/contact`. With delivery unconfigured, **Prepare email** creates a draft. The visitor can copy the brief or open it in an email app and send it from there.
 

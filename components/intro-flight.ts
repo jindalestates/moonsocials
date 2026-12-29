@@ -119,11 +119,13 @@ export async function createFlight(options: {
   }
 
   function moveSky(u: number) {
+    // This is the homepage's own sky, seen from further off: it grows to its
+    // resting size as the camera flies in, so nothing changes on arrival.
     // Progress already eases to zero velocity. Approach the resting transform
     // from one side and let the underlying 80-second descent run continuously.
     const remaining = 1 - u;
     const x = Math.min(width * 0.055, 64) * remaining;
-    sky.style.transform = `translate3d(${x}px, 0, 0)`;
+    sky.style.transform = `translate3d(${x}px, 0, 0) scale(${1 - 0.26 * remaining})`;
   }
 
   function render(u: number, longitude: number, elapsed: number) {

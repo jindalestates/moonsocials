@@ -50,8 +50,10 @@ export function createMenuMoon(canvas: HTMLCanvasElement) {
       gl.attachShader(program, shader);
     }
     gl.linkProgram(program);
-    // The still picture stays in place if the globe can't be drawn.
-    if (!gl.getProgramParameter(program, gl.LINK_STATUS)) return;
+    if (!gl.getProgramParameter(program, gl.LINK_STATUS)) {
+      canvas.dataset.flat = "";
+      return;
+    }
     gl.useProgram(program);
     gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer());
     gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
@@ -94,10 +96,11 @@ export function createMenuMoon(canvas: HTMLCanvasElement) {
     wake();
   }
 
-  if (gl) {
+  if (!gl) canvas.dataset.flat = "";
+  else {
     const image = new Image();
     image.src = "/bg/moon-atlas-preview.webp";
-    image.decode().then(() => setUp(image), () => { /* Keep the still picture. */ });
+    image.decode().then(() => setUp(image), () => { canvas.dataset.flat = ""; });
   }
   document.addEventListener("visibilitychange", resume);
   window.addEventListener("resize", resume);

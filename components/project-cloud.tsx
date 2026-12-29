@@ -1,13 +1,12 @@
 "use client";
 
 import Image from "next/image";
-import Link from "next/link";
 import { ArrowDown } from "lucide-react";
 import { useEffect, useRef } from "react";
 import { createPhotoCloud } from "./photo-cloud";
 import "./project-cloud.css";
 
-export type CloudPhoto = { id: string; name: string; src: string };
+export type CloudPhoto = { name: string; src: string };
 
 export default function ProjectCloud({ photos }: { photos: CloudPhoto[] }) {
   const stage = useRef<HTMLDivElement>(null);
@@ -33,12 +32,12 @@ export default function ProjectCloud({ photos }: { photos: CloudPhoto[] }) {
       </h2>
       <div className="project-cloud-space">
         <ul>
-          {photos.map(({ id, name, src }) => (
+          {photos.map(({ name, src }) => (
             <li key={src}>
-              <Link href={`/work/${id}`} prefetch={false} aria-label={name}>
+              <div>
                 <Image src={src} alt="" fill sizes="(max-width: 720px) 180px, 330px" />
-                <span aria-hidden="true">{name}</span>
-              </Link>
+                <span>{name}</span>
+              </div>
             </li>
           ))}
         </ul>

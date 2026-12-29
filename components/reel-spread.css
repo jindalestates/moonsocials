@@ -66,7 +66,7 @@
   line-height: 1;
   letter-spacing: -.045em;
 }
-.reel-case, .gallery-open, .reel-links a {
+.gallery-open, .reel-links a {
   display: inline-flex;
   align-items: center;
   gap: 14px;
@@ -74,13 +74,9 @@
   font-size: clamp(.875rem, 1.05vw, 1.125rem);
   font-weight: 520;
 }
-.reel-case {
-  border-bottom: 1px solid currentColor;
-}
-.reel-case svg, .gallery-open svg, .reel-next svg {
+.gallery-open svg, .reel-next svg {
   transition: translate 200ms ease;
 }
-.reel-case:is(:hover,:focus-visible) svg { translate: 2px -2px; }
 .gallery-open:is(:hover,:focus-visible) svg { translate: 3px; }
 .reel-next:is(:hover,:focus-visible) svg { translate: 0 3px; }
 
@@ -212,13 +208,6 @@
   }
   .reel-links .reel-next { margin-left: auto; }
   .reel-next span { display: none; }
-  .reel-case {
-    grid-area: 3 / 2;
-    pointer-events: auto;
-    justify-self: end;
-    font-size: .875rem;
-    gap: 6px;
-  }
   .reel-gallery {
     grid-area: 3 / 1;
     display: flex;
@@ -247,7 +236,6 @@
 }
 @media (max-width: 370px) {
   .reel-gallery { gap: 6px; }
-  .reel-case { font-size: .81rem; gap: 4px; }
   .gallery-open { font-size: .75rem; }
 }
 @media (max-height: 700px) and (max-aspect-ratio: 1/1) {

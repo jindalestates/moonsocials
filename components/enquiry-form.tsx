@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { ArrowUpRight } from "lucide-react";
-import { contact, services } from "@/lib/content";
+import { contact, topics } from "@/lib/content";
 import { formatBrief, lengths, parseEnquiry } from "@/lib/enquiry";
 import "./enquiry-form.css";
 
@@ -37,7 +37,7 @@ export default function EnquiryForm({ canDeliver }: { canDeliver: boolean }) {
 
     const form = event.currentTarget;
     const fields = Object.fromEntries(new FormData(form));
-    const enquiry = parseEnquiry(fields, services.map(({ title }) => title));
+    const enquiry = parseEnquiry(fields, topics);
     if (!enquiry) {
       setSubmission({ state: "error", message: "Check your name, email, phone number and project details." });
       return;
@@ -127,12 +127,12 @@ export default function EnquiryForm({ canDeliver }: { canDeliver: boolean }) {
           />
         </label>
         <label className="enquiry-field">
-          <span>Brand or organisation</span>
+          <span>Brand name</span>
           <input name="brand" placeholder=" " autoComplete="organization" maxLength={lengths.brand} />
         </label>
         <fieldset className="enquiry-chips">
           <legend>What can we help with?</legend>
-          {services.map(({ title }) => (
+          {topics.map((title) => (
             <label key={title}>
               <input type="radio" name="service" value={title} /> {title}
             </label>

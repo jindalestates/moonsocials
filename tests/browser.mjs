@@ -133,7 +133,6 @@ try {
     return phone.boundingBox();
   };
   const still = (box) => Object.keys(frame).every((key) => Math.abs(box[key] - frame[key]) < 1);
-  const clients = ["disney", "nne", "glenwalk", "ll", "sapna", "glenjourneys"];
   for (const i of [0, 1, 2, 3, 4, 5, 0]) {
     await jump(stops.nth(i));
     await page.waitForFunction((index) => {
@@ -146,7 +145,6 @@ try {
     assert.equal(await moon.isVisible(), false);
     assert.equal(await page.locator(".space-sky").isVisible(), false);
     assert.equal(await sky.evaluate(el => getComputedStyle(el).pointerEvents), "none");
-    assert.equal(await page.locator(".reel-case").getAttribute("href"), "/work/" + clients[i]);
     assert.ok(await page.locator(".gallery-peek a").count() >= 1);
     const video = await rest();
     frame ??= video;

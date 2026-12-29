@@ -223,13 +223,6 @@ export const services = [
     proof: "Living Liquidz · 37x ROAS",
   },
   {
-    title: "Search Engine Optimization",
-    detail: "We research how customers search, fix technical barriers and shape useful content so the right people can find you when they’re ready to act.",
-    includes: ["Search research", "Technical fixes", "Content planning", "Local search"],
-    image: "",
-    proof: "",
-  },
-  {
     title: "Photography, Videography & Shoots",
     detail: "We take a shoot from moodboard and shot list to art direction, capture and final edit, with stills and video composed for the channels you use.",
     includes: ["Film production", "Photography", "Art direction", "Product & people styling", "Edit, grade & motion"],
@@ -252,6 +245,9 @@ export const founder = {
     "Eight years building social for India’s biggest brands and boldest founders. Every account at Moon Socials has her eyes on the strategy.",
   credential: "Harvard Business School certified in Social Media & Digital Marketing",
 };
+
+/** What an enquiry can be about, as offered by both forms. */
+export const topics = [...services.map(({ title }) => title), "Want to Discuss"];
 
 export const navigation = [
   { id: "home", label: "Home", href: "/#main" },

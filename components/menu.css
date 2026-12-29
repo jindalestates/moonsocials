@@ -70,10 +70,12 @@
   width: min(66svh, 37vw);
   aspect-ratio: 1;
   border-radius: 50%;
-  /* Shown until the globe has drawn, or if WebGL is unavailable. */
-  background: url("/bg/moon-disc.webp") center / cover;
+  opacity: 0;
+  transition: opacity 500ms ease;
 }
-.menu-moon[data-ready] { background: none; }
+.menu-moon:is([data-ready], [data-flat]) { opacity: 1; }
+/* Without WebGL there is no globe to wait for. */
+.menu-moon[data-flat] { background: url("/bg/moon-disc.webp") center / cover; }
 .menu-end {
   flex: none;
   display: flex;

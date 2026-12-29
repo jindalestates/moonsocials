@@ -1,9 +1,8 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import Link from "next/link";
 import localFont from "next/font/local";
-import { ArrowDown, ArrowUp, ArrowUpRight } from "lucide-react";
+import { ArrowDown, ArrowUp } from "lucide-react";
 import { numberLabel } from "@/lib/content";
 import ProjectGallery from "./project-gallery";
 import type { ReelClient } from "@/lib/reel-clients";
@@ -149,9 +148,6 @@ export default function ReelSequence({ clients }: { clients: ReelClient[] }) {
               <strong>{reel.stat}</strong> {reel.label}
             </p>
           </div>
-          <Link className="reel-case" href={`/work/${reel.id}`}>
-            View project <ArrowUpRight size={17} aria-hidden="true" />
-          </Link>
         </div>
         <div className="reel-phone">
           <Device
@@ -191,7 +187,7 @@ export default function ReelSequence({ clients }: { clients: ReelClient[] }) {
         </div>
         <aside className="reel-gallery" key={reel.id} aria-label={`More work for ${reel.brand}`}>
           <p className="reel-gallery-label">More from <em>{reel.brand}</em></p>
-          <ProjectGallery name={reel.brand} pieces={reel.pieces} compact />
+          <ProjectGallery name={reel.brand} pieces={reel.pieces} />
         </aside>
         <nav className="reel-links" aria-label="Browse reels">
           {previousClient && (
@@ -206,7 +202,7 @@ export default function ReelSequence({ clients }: { clients: ReelClient[] }) {
       </div>
       {clients.map((item) => (
         <div key={item.slug} id={item.slug} className="reel-stop">
-          <noscript><a href={`/work/${item.id}`}>{item.brand} — {item.title}</a></noscript>
+          <noscript>{item.brand} — {item.title}</noscript>
         </div>
       ))}
     </section>

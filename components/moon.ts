@@ -14,6 +14,8 @@ export type MoonControls = {
   /** Set the rotation and draw straight away (used by the intro hand-off). */
   setLongitude(value: number): void;
   setHidden(hidden: boolean): void;
+  /** How far a visitor has spun it, in radians. Not wrapped, so it can be followed. */
+  getTurned(): number;
 };
 export const moonControls = new WeakMap<HTMLElement, MoonControls>();
 
@@ -153,12 +155,17 @@ export function createMoon(container: HTMLButtonElement) {
   let frame = 0;
   let longitude = 0;
   let hidden = false;
-  // Dragging sets a target; the rendered offset eases towards it.
-  let manualOffset = 0;
-  let manualTarget = 0;
+  // A visitor can spin the moon, but only round its own axis. Let go and it
+  // keeps the speed of the hand for a moment, then turns as before.
+  let turned = 0;
+  let momentum = 0;
   let resolveReady: (value: boolean) => void = () => {};
   const readyPromise = new Promise<boolean>((resolve) => { resolveReady = resolve; });
-  if (!renderer) resolveReady(false);
+  if (!renderer) {
+    resolveReady(false);
+    // Only without WebGL does a flat picture stand in for the globe.
+    container.dataset.flat = "";
+  }
 
   let material: T.ShaderMaterial | undefined;
   let body: ReturnType<typeof createMoonBody> | undefined;
@@ -220,7 +227,7 @@ export function createMoon(container: HTMLButtonElement) {
 
   function render() {
     if (!renderer || !body || !material) return;
-    body.mesh.rotation.y = longitude + manualOffset;
+    body.mesh.rotation.y = longitude + turned;
     renderer.render(scene, camera);
   }
 
@@ -243,33 +250,41 @@ export function createMoon(container: HTMLButtonElement) {
       lastTime = 0;
       return;
     }
-    const easing = Math.abs(manualTarget - manualOffset) > 1e-4;
+    const moving = !!drag || Math.abs(momentum) > 1e-3;
     // Limit idle rendering on software GPUs.
-    if (!drag && !easing && !reducedMotion.matches && time - lastTime < idleInterval - 1) {
+    if (!moving && !reducedMotion.matches && time - lastTime < idleInterval - 1) {
       wake();
       return;
     }
     const dt = lastTime ? Math.min((time - lastTime) / 1000, 0.1) : 0;
     lastTime = time;
     if (!drag && !reducedMotion.matches) longitude = (longitude + spinRate * dt) % (2 * Math.PI);
-    manualOffset += (manualTarget - manualOffset) * (1 - Math.pow(1 - 0.16, dt * 60 || 1));
+    if (!drag && momentum) {
+      turned += momentum * dt;
+      momentum = Math.abs(momentum) > 1e-3 ? momentum * Math.exp(-dt * 1.7) : 0;
+    }
     if (ready && renderer) render();
     else {
-      const position = 50 - ((longitude + manualOffset) * 100) / Math.PI;
+      const position = 50 - ((longitude + turned) * 100) / Math.PI;
       container.style.backgroundPosition = `center, ${position}% 50%`;
     }
-    if (drag || easing || !reducedMotion.matches) wake();
+    if (moving || !reducedMotion.matches) wake();
   }
 
-  function setOffset(angle: number) {
-    manualTarget = T.MathUtils.clamp(angle, -axialTilt, axialTilt);
+  /** A push from the keyboard, about a twelfth of a turn. */
+  function nudge(direction: number) {
+    if (reducedMotion.matches) turned += direction * 0.5;
+    else momentum += direction * 0.85;
+    lastTime = 0;
     wake();
+    if (reducedMotion.matches) render();
   }
 
   moonControls.set(container, {
     ready: readyPromise,
     setHidden,
     getLongitude: () => longitude,
+    getTurned: () => turned,
     setLongitude(value) {
       longitude = value;
       lastTime = 0;
@@ -304,35 +319,46 @@ export function createMoon(container: HTMLButtonElement) {
   observer.observe(container);
   window.addEventListener("resize", refreshSize);
 
-  let drag: { id: number; x: number; offset: number } | undefined;
+  let drag: { id: number; along: number; at: number } | undefined;
+  /** Where the pointer is along the moon's own equator, in radians. */
+  const along = (event: PointerEvent) =>
+    (event.clientX * Math.cos(axialTilt) - event.clientY * Math.sin(axialTilt)) / (container.clientWidth / 2);
+
   function start(event: PointerEvent) {
     if (!event.isPrimary || event.button !== 0 || drag) return;
     container.setPointerCapture(event.pointerId);
-    drag = { id: event.pointerId, x: event.clientX, offset: manualTarget };
+    drag = { id: event.pointerId, along: along(event), at: event.timeStamp };
+    momentum = 0;
     wake();
   }
 
   function move(event: PointerEvent) {
     if (drag?.id !== event.pointerId) return;
-    const distance = (event.clientX - drag.x) / container.clientWidth;
-    setOffset(drag.offset + distance * Math.PI);
+    const now = along(event);
+    const step = now - drag.along;
+    const seconds = Math.max(0.004, (event.timeStamp - drag.at) / 1000);
+    turned += step;
+    momentum = T.MathUtils.clamp(momentum * 0.6 + (step / seconds) * 0.4, -5, 5);
+    drag = { id: drag.id, along: now, at: event.timeStamp };
   }
 
   function end(event: PointerEvent) {
     if (drag?.id !== event.pointerId) return;
+    // Held still before letting go: stay there.
+    if (event.timeStamp - drag.at > 90 || reducedMotion.matches) momentum = 0;
     drag = undefined;
+    lastTime = 0;
     wake();
   }
 
-  const step = axialTilt / 3;
   function keydown(event: KeyboardEvent) {
     if (event.key !== "ArrowLeft" && event.key !== "ArrowRight") return;
     event.preventDefault();
-    setOffset(manualTarget + (event.key === "ArrowLeft" ? -step : step));
+    nudge(event.key === "ArrowLeft" ? -1 : 1);
   }
 
   function activate(event: MouseEvent) {
-    if (event.detail === 0) setOffset(manualTarget >= axialTilt ? 0 : manualTarget + step);
+    if (event.detail === 0) nudge(1);
   }
 
   function syncMotion() {

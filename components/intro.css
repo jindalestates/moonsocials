@@ -33,7 +33,6 @@ html[data-intro] .moon-host {
 
 .intro-black,
 .intro-vignette,
-.intro-space,
 .intro-moon {
   position: absolute;
   inset: 0;
@@ -45,12 +44,6 @@ html[data-intro] .moon-host {
 }
 .intro-moon {
   opacity: 0;
-}
-/* The Milky Way clip behind the zoom. It is hidden until the camera moves. */
-.intro-space {
-  object-fit: cover;
-  opacity: 0;
-  transform-origin: 50% 50%;
 }
 .intro-vignette {
   background: radial-gradient(ellipse at center, transparent 30%, rgb(0 0 0 / 55%) 72%, rgb(0 0 0 / 85%));
@@ -89,7 +82,7 @@ html[data-intro] .moon-host {
 }
 
 /* Promote the moving layers only for the length of the intro. */
-html[data-intro] :is(.intro-logo, .intro-shine, .intro-shine-copy, .intro-moon, .intro-space, .intro-black, .intro-vignette) {
+html[data-intro] :is(.intro-logo, .intro-shine, .intro-shine-copy, .intro-moon, .intro-black, .intro-vignette) {
   will-change: transform, opacity;
 }
 

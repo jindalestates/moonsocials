@@ -4,8 +4,7 @@
   display: contents;
   pointer-events: none;
 }
-/* Set by moon-journey.ts. On the parts, because each number's own opacity is
-   animated along its path. */
+/* Set by moon-journey.ts, apart from the opacity each number has on its path. */
 .moon-orbit li > div {
   position: relative;
   padding-right: clamp(22px, 1.9vw, 34px);
@@ -19,19 +18,16 @@ html[data-intro] .moon-orbit li {
   position: absolute;
   top: 0;
   left: 0;
-  opacity: 0;
+  will-change: transform;
+  /* A drag that starts on a number still turns the moon beneath it. */
+  pointer-events: none;
+  user-select: none;
   width: clamp(146px, 13vw, 230px);
   text-align: right;
   text-wrap: balance;
   font-size: clamp(12px, 0.87vw, 16px);
   line-height: 1.28;
   text-shadow: 0 1px 3px #161a26, 0 0 10px #161a26, 0 0 20px #161a26;
-}
-/* A number under the pointer is always shown in full, in front of the moon,
-   so it can't stop behind the limb and vanish. */
-.moon-orbit li:hover {
-  opacity: 1 !important;
-  z-index: 3 !important;
 }
 /* A soft shade that ends well inside its box, so it never shows an edge. */
 .orbit-shade {

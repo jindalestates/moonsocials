@@ -74,6 +74,8 @@ body:has(dialog[open]) .space-track {
 }
 
 html[data-intro] .space-depth {
+  /* It scales from the bottom edge; the spare tile of sky is above. */
+  transform-origin: 50% 100%;
   transition: none;
   will-change: transform;
 }

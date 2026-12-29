@@ -14,7 +14,7 @@ npm run dev
 Open [the homepage](http://localhost:3000). Drag the moon horizontally or use the left and right arrow keys when it has focus. Open the hamburger menu for section links.
 
 - [Featured reels](http://localhost:3000/#work) keeps the phone centred. Use the next reel link, scroll or swipe to change films. Tap the film to pause it.
-- [Our work](http://localhost:3000/#selected-work) links to 20 client projects. For individual pages, try [Disney](http://localhost:3000/work/disney) for films and posters or [Living Liquidz](http://localhost:3000/work/ll) for a before and after comparison.
+- [Our work](http://localhost:3000/#selected-work) links to 20 client projects.
 - [Contact us](http://localhost:3000/contact) provides email, WhatsApp, Instagram and the project enquiry form.
 
 To exercise the built app on a separate local port, run the following in order.

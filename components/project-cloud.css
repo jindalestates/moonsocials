@@ -96,7 +96,7 @@
   transition: opacity 700ms ease;
 }
 .project-cloud[data-ready] li { opacity: 1; }
-.project-cloud li a {
+.project-cloud li > div {
   position: absolute;
   inset: 0;
   overflow: hidden;
@@ -108,7 +108,7 @@
 .project-cloud[data-dragging] li a { pointer-events: none; }
 .project-cloud img { object-fit: cover; }
 /* Far photos fade into the page; the hairline keeps white ones visible. */
-.project-cloud li a::after {
+.project-cloud li > div::after {
   content: "";
   position: absolute;
   inset: 0;
@@ -129,11 +129,7 @@
   opacity: 0;
   transition: opacity 180ms ease;
 }
-.project-cloud li a:is(:hover, :focus-visible) span { opacity: 1; }
-.project-cloud li a:focus-visible {
-  outline: 3px solid var(--ink);
-  outline-offset: 3px;
-}
+.project-cloud li > div:hover span { opacity: 1; }
 .project-cloud-next {
   position: absolute;
   left: 50%;

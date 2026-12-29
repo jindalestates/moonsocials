@@ -3,52 +3,20 @@
 import Image from "next/image";
 import { useRef, useState, type MouseEvent } from "react";
 import { ArrowLeft, ArrowRight, Maximize2, Play, X } from "lucide-react";
-import type { BoardDetail, Piece } from "@/lib/portfolio";
+import type { Piece } from "@/lib/portfolio";
 import "./project-gallery.css";
 
 type Props = {
   name: string;
   pieces: Piece[];
-  compact?: boolean;
-  details?: BoardDetail[];
 };
 
-// A portrait can share a row with the next piece. Boards at the
-// start of a row get its full width so the text remains legible.
-function arrange(pieces: Piece[]) {
-  const rows: Piece[][] = [];
-  for (const item of pieces) {
-    const last = rows.at(-1);
-    if (last?.length === 1 && !last[0].wide) last.push(item);
-    else rows.push([item]);
-  }
-  return rows;
-}
-
-function BoardView({ src, detail }: { src: string; detail: BoardDetail }) {
-  const [label, x, y, width, height] = detail;
-  return (
-    <svg
-      viewBox={`0 0 ${width} ${height}`}
-      role="img"
-      aria-label={label}
-      className="board-view"
-      style={{ maxWidth: width * 1.6 }}
-    >
-      <svg width={width} height={height} overflow="hidden">
-        <image href={src} width="1200" height="675" x={-x} y={-y} />
-      </svg>
-    </svg>
-  );
-}
-
-export default function ProjectGallery({ name, pieces, compact, details = [] }: Props) {
+export default function ProjectGallery({ name, pieces }: Props) {
   const dialog = useRef<HTMLDialogElement>(null);
   const touch = useRef<{ x: number; y: number } | null>(null);
   const [index, setIndex] = useState<number | null>(null);
-  const count = pieces.length + details.length;
+  const count = pieces.length;
   const selected = index === null ? null : pieces[index] ?? pieces[0];
-  const detail = index === null ? null : details[index - pieces.length];
 
   function open(event: MouseEvent<HTMLAnchorElement>, slide: number) {
     if (event.metaKey || event.ctrlKey || event.altKey || event.shiftKey || !dialog.current?.showModal) return;
@@ -61,50 +29,36 @@ export default function ProjectGallery({ name, pieces, compact, details = [] }: 
     setIndex((current) => ((current ?? 0) + direction + count) % count);
   }
 
-  // Keep type-heavy presentation boards at their original proportions. On
-  // the homepage, show a pair of portraits or one landscape if available.
+  // A pair of portraits, or one landscape if there are none.
   const portraits = pieces.filter((item) => !item.wide);
-  const previews = compact ? [portraits.length ? portraits.slice(0, 2) : pieces.slice(0, 1)] : arrange(pieces);
+  const previews = portraits.length ? portraits.slice(0, 2) : pieces.slice(0, 1);
 
   return (
     <>
-      {previews.map((row, position) => (
-        <div key={row[0].src} className={compact ? "gallery-peek" : "project-gallery"}>
-          {!compact && row[0].caption && <p className="comparison-label">{row[0].caption}</p>}
-          {row.map((item) => (
-            <a
-              key={item.src}
-              className={"piece" + (item.wide ? " piece-wide" : item.video ? " piece-video" : "")}
-              href={item.video ?? item.src}
-              onClick={(event) => open(event, pieces.indexOf(item))}
-              aria-haspopup="dialog"
-              aria-label={(item.video ? "Play " : "Enlarge ") + item.alt}
-            >
-              <Image
-                fill
-                loading={!compact && position === 0 ? "eager" : "lazy"}
-                src={item.src}
-                alt={item.alt}
-                sizes={compact ? "(max-width: 740px) 68px, 22vw" : "(max-width: 740px) 90vw, 44vw"}
-              />
-              <span className="piece-symbol" aria-hidden="true">
-                {item.video ? <Play size={17} fill="currentColor" /> : <Maximize2 size={16} />}
-              </span>
-            </a>
-          ))}
-        </div>
-      ))}
-      {details.length > 0 && (
-        <div className="board-details js-only">
-          {details.map(([label], i) => (
-            <a key={label} href={pieces[0].src} aria-haspopup="dialog" onClick={(event) => open(event, i + pieces.length)}>
-              {label} <Maximize2 size={15} aria-hidden="true" />
-            </a>
-          ))}
-        </div>
-      )}
-      {compact && (
-        <a
+      <div className="gallery-peek">
+        {previews.map((item) => (
+          <a
+            key={item.src}
+            className={"piece" + (item.wide ? " piece-wide" : item.video ? " piece-video" : "")}
+            href={item.video ?? item.src}
+            onClick={(event) => open(event, pieces.indexOf(item))}
+            aria-haspopup="dialog"
+            aria-label={(item.video ? "Play " : "Enlarge ") + item.alt}
+          >
+            <Image
+              fill
+              loading="lazy"
+              src={item.src}
+              alt={item.alt}
+              sizes="(max-width: 740px) 68px, 22vw"
+            />
+            <span className="piece-symbol" aria-hidden="true">
+              {item.video ? <Play size={17} fill="currentColor" /> : <Maximize2 size={16} />}
+            </span>
+          </a>
+        ))}
+      </div>
+      <a
           href={pieces[0].video ?? pieces[0].src}
           onClick={(event) => open(event, 0)}
           aria-haspopup="dialog"
@@ -113,7 +67,6 @@ export default function ProjectGallery({ name, pieces, compact, details = [] }: 
           {pieces.length > 1 ? `Gallery (${pieces.length})` : "View board"}
           <ArrowRight size={17} aria-hidden="true" />
         </a>
-      )}
       <dialog
         className="project-viewer"
         aria-label={name + " gallery"}
@@ -154,9 +107,7 @@ export default function ProjectGallery({ name, pieces, compact, details = [] }: 
               if (Math.abs(dx) > 50 && Math.abs(dx) > Math.abs(dy) * 1.5) step(dx > 0 ? -1 : 1);
             }}
           >
-            {detail ? (
-              <BoardView src={selected.src} detail={detail} />
-            ) : selected.video ? (
+            {selected.video ? (
               <video
                 key={selected.src}
                 src={selected.video}
@@ -180,7 +131,7 @@ export default function ProjectGallery({ name, pieces, compact, details = [] }: 
           )}
           <p aria-live="polite" aria-atomic="true">
             {count > 1 && <span>{(index ?? 0) + 1} / {count}</span>}
-            {detail ? detail[0] : selected?.alt}
+            {selected?.alt}
           </p>
           {count > 1 && (
             <button type="button" aria-label="Next piece" onClick={() => step(1)}>

@@ -196,8 +196,7 @@ h1 .hero-line-serif { color: inherit; }
   .hero-intro { gap: 4px; margin-top: 14px; font-size: .9rem; }
 }
 
-/* Positions the moon and carries the cursor effect; decorative, so it
-   never takes clicks itself. */
+/* Positions the moon. Decorative, so it never takes clicks itself. */
 .moon-float {
   position: absolute;
   z-index: 2;
@@ -217,9 +216,7 @@ h1 .hero-line-serif { color: inherit; }
   padding: 0;
   border: 0;
   border-radius: 50%;
-  background:
-    radial-gradient(circle at 35% 30%, transparent 30%, #100a0899 65%, #080605 78%),
-    var(--moon-map, url("/bg/moon-atlas-preview.webp")) center / 300% 150% repeat-x;
+  background: none;
   cursor: grab;
   touch-action: pan-y pinch-zoom;
   user-select: none;
@@ -237,8 +234,16 @@ h1 .hero-line-serif { color: inherit; }
   height: 100%;
   border-radius: 50%;
 }
-.moon-host:has(canvas) {
-  background: transparent;
+/* Nothing stands in while the globe loads; it fades in when it is ready. */
+@media (prefers-reduced-motion: no-preference) {
+  .moon-host canvas { animation: moon-ready 900ms ease both; }
+}
+@keyframes moon-ready { from { opacity: 0; } }
+/* Without WebGL there is no globe to wait for. */
+.moon-host[data-flat] {
+  background:
+    radial-gradient(circle at 35% 30%, transparent 30%, #100a0899 65%, #080605 78%),
+    var(--moon-map, url("/bg/moon-atlas-preview.webp")) center / 300% 150% repeat-x;
 }
 
 main:not(:has(.scene)) {

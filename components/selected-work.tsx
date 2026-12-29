@@ -23,7 +23,7 @@ const cloud: CloudPhoto[] = [
   ["disney", "/work/snow.jpg"],
   ["ll", "/reels/ll.jpg"],
   ["shelter6", "/reels/s6-halloween.jpg"],
-].map(([id, src]) => ({ id, src, name: projects.find((item) => item.id === id)!.name }));
+].map(([id, src]) => ({ src, name: projects.find((item) => item.id === id)!.name }));
 
 /** Between Services and the reels. */
 export default function SelectedWork() {

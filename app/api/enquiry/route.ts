@@ -1,7 +1,7 @@
 import { createHash } from "node:crypto";
 import { deliveryConfig } from "@/lib/config";
 import { formatBrief, parseEnquiry } from "@/lib/enquiry";
-import { services } from "@/lib/content";
+import { topics } from "@/lib/content";
 import { createLimiter } from "@/lib/limits";
 
 const allow = createLimiter(5, 60_000);
@@ -47,7 +47,7 @@ export async function POST(request: Request) {
   }
   const enquiry = parseEnquiry(
     payload,
-    services.map((s) => s.title),
+    topics,
   );
   if (!enquiry) return failure(422);
   const { publicEmail, from, key, enabled } = deliveryConfig();

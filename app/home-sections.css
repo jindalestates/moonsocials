@@ -21,7 +21,7 @@
   gap: clamp(36px, 6vw, 104px);
   margin-top: calc(-1 * var(--round));
   border-radius: var(--round) var(--round) 0 0;
-  background: #1d0f6e;
+  background: #110943;
 }
 .home-contact > div { min-width: 0; }
 .home-contact h2 {

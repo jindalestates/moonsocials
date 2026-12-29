@@ -38,9 +38,7 @@ export function createPhotoCloud(stage: HTMLElement) {
   let angle = 0, speed = DRIFT, tilt = 0, tiltTo = 0;
   let formed = 0, forming = false;
   let frame = 0, last = 0, seen = false, over = false;
-  let target: number | null = null;
   let drag: { id: number; startX: number; startY: number; x: number; y: number; at: number; moved: boolean } | null = null;
-  let dragged = false;
 
   function measure() {
     w = stage.clientWidth;
@@ -91,15 +89,10 @@ export function createPhotoCloud(stage: HTMLElement) {
     else if (forming) formed = Math.min(1, formed + dt / 1.9);
     if (formed > 0.55) stage.dataset.formed = "";
     if (!drag?.moved) {
-      if (target !== null) {
-        angle += (target - angle) * (1 - Math.exp(-dt * 6));
-        if (Math.abs(target - angle) < 0.05) target = null;
-      } else {
-        const cruise = reduced.matches || stage.matches(":has(li a:focus-visible)") ? 0 : over ? DRIFT * 0.2 : DRIFT;
-        speed += (cruise - speed) * (1 - Math.exp(-dt * 2.6));
-        angle += speed * dt;
-        if (narrow && cruise) climb = (climb + CLIMB * dt) % count;
-      }
+      const cruise = reduced.matches ? 0 : over ? DRIFT * 0.2 : DRIFT;
+      speed += (cruise - speed) * (1 - Math.exp(-dt * 2.6));
+      angle += speed * dt;
+      if (narrow && cruise) climb = (climb + CLIMB * dt) % count;
     }
     // Come level again after a drag, so the spiral never leaves a bare patch.
     if (!drag) tiltTo *= Math.exp(-dt * 1.4);
@@ -109,7 +102,7 @@ export function createPhotoCloud(stage: HTMLElement) {
   }
 
   function wake() {
-    const still = reduced.matches && !drag && target === null && formed === 1
+    const still = reduced.matches && !drag && formed === 1
       && Math.abs(speed) < 0.05 && Math.abs(tilt) < 0.05;
     if (!frame && seen && !document.hidden && !still) frame = requestAnimationFrame(tick);
   }
@@ -121,7 +114,6 @@ export function createPhotoCloud(stage: HTMLElement) {
   }
 
   function down(event: PointerEvent) {
-    dragged = false;
     if (event.button !== 0) return;
     const { clientX: x, clientY: y } = event;
     drag = { id: event.pointerId, startX: x, startY: y, x, y, at: event.timeStamp, moved: false };
@@ -132,8 +124,7 @@ export function createPhotoCloud(stage: HTMLElement) {
     if (!drag || drag.id !== event.pointerId) return;
     if (!drag.moved) {
       if (Math.hypot(event.clientX - drag.startX, event.clientY - drag.startY) < 6) return;
-      drag.moved = dragged = true;
-      target = null;
+      drag.moved = true;
       stage.setPointerCapture(event.pointerId);
       stage.dataset.dragging = "";
     }
@@ -154,27 +145,7 @@ export function createPhotoCloud(stage: HTMLElement) {
     wake();
   }
   const leave = () => { over = false; };
-  // A drag that ends on a photo must not open it.
-  function click(event: MouseEvent) {
-    if (!dragged) return;
-    event.preventDefault();
-    event.stopPropagation();
-    dragged = false;
-  }
   const noDrag = (event: DragEvent) => event.preventDefault();
-  // Bring a photo reached with the keyboard round to the front.
-  function focus(event: FocusEvent) {
-    const link = event.target as HTMLElement;
-    const i = items.findIndex((item) => item.contains(link));
-    if (i < 0 || !link.matches(":focus-visible")) return;
-    formed = 1;
-    if (narrow) climb = i - (count - 1) / 2;
-    const slot = (((i - climb) % count) + count) % count;
-    const off = (((-slot * step - angle) % 360) + 540) % 360 - 180;
-    target = angle + off;
-    wake();
-  }
-
   const resize = new ResizeObserver(measure);
   resize.observe(stage);
   const view = new IntersectionObserver(([entry]) => {
@@ -188,9 +159,7 @@ export function createPhotoCloud(stage: HTMLElement) {
   stage.addEventListener("pointerup", up);
   stage.addEventListener("pointercancel", up);
   stage.addEventListener("pointerleave", leave);
-  stage.addEventListener("click", click, true);
   stage.addEventListener("dragstart", noDrag);
-  stage.addEventListener("focusin", focus);
   document.addEventListener("visibilitychange", sync);
   reduced.addEventListener("change", sync);
 
@@ -203,9 +172,7 @@ export function createPhotoCloud(stage: HTMLElement) {
     stage.removeEventListener("pointerup", up);
     stage.removeEventListener("pointercancel", up);
     stage.removeEventListener("pointerleave", leave);
-    stage.removeEventListener("click", click, true);
     stage.removeEventListener("dragstart", noDrag);
-    stage.removeEventListener("focusin", focus);
     document.removeEventListener("visibilitychange", sync);
     reduced.removeEventListener("change", sync);
   };
