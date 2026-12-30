@@ -48,6 +48,24 @@ test("rejects malformed data, empty fields, header injection and spam", () => {
     assert.equal(parse(extra), null);
   assert.equal(parseEnquiry(null, []), null);
 });
+test("keeps SQL-like text as plain text and refuses hidden characters", () => {
+  const attack = "Robert'); DROP TABLE clients;-- OR '1'='1";
+  const data = parse({ name: "Aoife O'Brien", brand: attack, details: attack });
+  assert.equal(data.name, "Aoife O'Brien");
+  assert.equal(data.details, attack);
+  assert.equal(parse({ details: "One\r\n\tTwo" }).details, "One\r\n\tTwo");
+  for (const extra of [
+    { name: "Jo <boss@example.com>" },
+    { brand: "<script>" },
+    { name: "Jo\u2028Bcc: x" },
+    { name: "Jo\u202Egpj.exe" },
+    { brand: "A\tB" },
+    { details: "bell\u0007" },
+    { details: "nul\u0000" },
+    { name: { $ne: null } },
+  ])
+    assert.equal(parse(extra), null, JSON.stringify(extra));
+});
 test("request limits are isolated and reset per window", () => {
   const allow = createLimiter(2, 1000);
   assert.ok(allow("one", 0));

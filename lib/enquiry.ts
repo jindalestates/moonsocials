@@ -21,6 +21,16 @@ export function isPhone(value: string) {
   return /^[+\d(][\d\s().-]*$/.test(value) && value.replace(/\D/g, "").length >= 7;
 }
 
+// Invisible control characters, and the overrides that reorder text on screen.
+const hidden = /[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F-\u009F\u202A-\u202E\u2066-\u2069]/;
+const breaks = /[\t\n\r\u2028\u2029]/;
+
+/**
+ * Checks what a visitor typed, on the server and in the browser. Quotes and
+ * words such as SELECT are ordinary text and are kept: nothing here builds a
+ * database query. If a database is added, pass these values as query
+ * parameters and never join them into the SQL text.
+ */
 export function parseEnquiry(
   input: unknown,
   allowedServices: string[],
@@ -34,10 +44,12 @@ export function parseEnquiry(
     if (
       typeof field !== "string" ||
       field.length > lengths[key] ||
-      field.includes("\0")
+      hidden.test(field)
     )
       return null;
-    if (key !== "details" && /[\n\r]/.test(field)) return null;
+    if (key !== "details" && breaks.test(field)) return null;
+    // These would pass for an address in the "From: Name <email>" line.
+    if ((key === "name" || key === "brand") && /[<>]/.test(field)) return null;
     value[key] = field.trim();
   }
   if (
