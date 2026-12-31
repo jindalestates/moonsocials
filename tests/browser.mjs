@@ -108,6 +108,15 @@ try {
   }
   assert.equal(await page.locator("#services dialog, #services button").count(), 0, "services read in place, without a dialog");
   assert.equal(await page.locator(".service-cards > li").count(), 5);
+  const serviceText = await page.locator("#services").innerText();
+  assert.doesNotMatch(serviceText, /\b(?:Disney|Snow White|Aspect Bullion|Zee Ad World|Living Liquidz)\b/i);
+  assert.equal(await page.locator('#services li[data-tone="cream"] .service-work small').textContent(), "Social campaign");
+  assert.equal(await page.locator('#services li[data-tone="violet"] .service-work small').textContent(), "Brand identity");
+  assert.equal(await page.locator('#services li[data-tone="rose"] .service-work strong').textContent(), "Go-to-market strategy");
+  assert.equal(await page.locator('#services li[data-tone="rose"] .service-work small').count(), 0);
+  assert.equal(await page.locator('#services li[data-tone="paper"] .service-work strong').textContent(), "37x return on ad spend");
+  assert.equal(await page.locator('#services li[data-tone="paper"] .service-work small').textContent(), "Illustrative dashboard");
+  assert.equal(await page.locator('#services li[data-tone="paper"] .service-result').textContent(), "37x return on ad spend (illustrative)");
   // Restore neutral pointer parallax before comparing with the opening frame.
   await page.mouse.move(540, 320);
 

@@ -9,12 +9,12 @@ type Card = {
   /** What the client gets, in one plain line. */
   promise: string;
   tone: "cream" | "violet" | "rose" | "paper" | "slate" | "black";
-  work?: { client: string; image: string; proof: string };
-  /** A card image shown without a client proof overlay. */
+  work?: { image: string; label?: string; proof: string };
+  /** Image for service visuals that are separate from case-study artwork. */
   picture?: string;
   unoptimized?: boolean;
   pictureAlt?: string;
-  pictureCaption?: string;
+  pictureProof?: { label?: string; proof: string };
   /** A result told beside the words, when the picture shows other work. */
   result?: { value: string; text: string };
   /** The service in `services` whose deliverables are listed, when not this card's place in the order. */
@@ -27,13 +27,13 @@ const cards: Card[] = [
     name: "Social media",
     promise: "We plan it, make it, post it and talk to your audience every day.",
     tone: "cream",
-    work: { client: "Disney", image: "/work/snow.jpg", proof: "54M+ reach for Snow White" },
+    work: { image: "/work/snow.jpg", label: "Social campaign", proof: "54M+ reach" },
   },
   {
     name: "Branding",
     promise: "A name, a look and a voice people know without seeing your logo.",
     tone: "violet",
-    work: { client: "Aspect Bullion", image: "/work/bull2.jpg", proof: "Identity built from scratch" },
+    work: { image: "/work/bull2.jpg", label: "Brand identity", proof: "Identity built from scratch" },
   },
   {
     name: "Brand consulting",
@@ -42,7 +42,7 @@ const cards: Card[] = [
     picture: "/work/brand-consulting.png",
     unoptimized: true,
     pictureAlt: "Two people discussing design and reviewing ecommerce pages at a desk.",
-    pictureCaption: "Brand strategy session",
+    pictureProof: { proof: "Go-to-market strategy" },
   },
   {
     name: "Performance Marketing",
@@ -51,8 +51,8 @@ const cards: Card[] = [
     picture: "/work/performance-marketing.png",
     unoptimized: true,
     pictureAlt: "An open laptop displaying ecommerce sales and campaign analytics.",
-    pictureCaption: "Illustrative dashboard",
-    result: { value: "37x", text: "return on ad spend for Living\u00a0Liquidz" },
+    pictureProof: { label: "Illustrative dashboard", proof: "37x return on ad spend" },
+    result: { value: "37x", text: "return on ad spend (illustrative)" },
   },
   {
     name: "Photography & Film",
@@ -72,7 +72,7 @@ export default function Services() {
         Our <em>services</em>
       </h2>
       <ul className="service-cards">
-        {cards.map(({ name, promise, tone, work, picture, unoptimized, pictureAlt, pictureCaption, result, service }, i) => (
+        {cards.map(({ name, promise, tone, work, picture, unoptimized, pictureAlt, pictureProof, result, service }, i) => (
           <li key={name} data-tone={tone} style={{ "--i": i } as CSSProperties}>
             <div className="service-words">
               <h3>{name}</h3>
@@ -87,14 +87,19 @@ export default function Services() {
             {picture ? (
               <div className="service-work">
                 <Image src={picture} alt={pictureAlt ?? ""} fill sizes="(max-width: 760px) 88vw, 34vw" unoptimized={unoptimized} />
-                {pictureCaption && <span className="service-visual-caption">{pictureCaption}</span>}
+                {pictureProof && (
+                  <span>
+                    <strong>{pictureProof.proof}</strong>
+                    {pictureProof.label && <small>{pictureProof.label}</small>}
+                  </span>
+                )}
               </div>
             ) : work ? (
               <div className="service-work">
                 <Image src={work.image} alt="" fill sizes="(max-width: 760px) 88vw, 34vw" />
                 <span>
                   <strong>{work.proof}</strong>
-                  <small>{work.client}</small>
+                  {work.label && <small>{work.label}</small>}
                 </span>
               </div>
             ) : null}
