@@ -10,8 +10,11 @@ type Card = {
   promise: string;
   tone: "cream" | "violet" | "rose" | "paper" | "slate" | "black";
   work?: { client: string; image: string; proof: string };
-  /** A picture with no caption on it. */
+  /** A card image shown without a client proof overlay. */
   picture?: string;
+  unoptimized?: boolean;
+  pictureAlt?: string;
+  pictureCaption?: string;
   /** A result told beside the words, when the picture shows other work. */
   result?: { value: string; text: string };
   /** The service in `services` whose deliverables are listed, when not this card's place in the order. */
@@ -36,13 +39,19 @@ const cards: Card[] = [
     name: "Brand consulting",
     promise: "A clear position in your market, and a plan your team can use.",
     tone: "rose",
-    work: { client: "Zee Ad World", image: "/work/zee.jpg", proof: "Go-to-market strategy" },
+    picture: "/work/brand-consulting.png",
+    unoptimized: true,
+    pictureAlt: "Two people discussing design and reviewing ecommerce pages at a desk.",
+    pictureCaption: "Brand strategy session",
   },
   {
     name: "Performance Marketing",
     promise: "Paid campaigns tested until your money goes to what sells.",
     tone: "paper",
-    picture: "/work/unstiff.webp",
+    picture: "/work/performance-marketing.png",
+    unoptimized: true,
+    pictureAlt: "An open laptop displaying ecommerce sales and campaign analytics.",
+    pictureCaption: "Illustrative dashboard",
     result: { value: "37x", text: "return on ad spend for Living\u00a0Liquidz" },
   },
   {
@@ -63,7 +72,7 @@ export default function Services() {
         Our <em>services</em>
       </h2>
       <ul className="service-cards">
-        {cards.map(({ name, promise, tone, work, picture, result, service }, i) => (
+        {cards.map(({ name, promise, tone, work, picture, unoptimized, pictureAlt, pictureCaption, result, service }, i) => (
           <li key={name} data-tone={tone} style={{ "--i": i } as CSSProperties}>
             <div className="service-words">
               <h3>{name}</h3>
@@ -77,7 +86,8 @@ export default function Services() {
             </div>
             {picture ? (
               <div className="service-work">
-                <Image src={picture} alt="" fill sizes="(max-width: 760px) 88vw, 34vw" />
+                <Image src={picture} alt={pictureAlt ?? ""} fill sizes="(max-width: 760px) 88vw, 34vw" unoptimized={unoptimized} />
+                {pictureCaption && <span className="service-visual-caption">{pictureCaption}</span>}
               </div>
             ) : work ? (
               <div className="service-work">

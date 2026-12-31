@@ -37,7 +37,7 @@ html[data-intro] .moon-orbit li {
   background: radial-gradient(closest-side, rgb(22 26 38 / 74%), rgb(22 26 38 / 46%) 45%, transparent);
   pointer-events: none;
 }
-.moon-orbit strong, .orbit-label, .moon-orbit small { display: block; }
+.moon-orbit strong, .orbit-label { display: block; }
 /* The star each number travels with, level with its digits. */
 .orbit-star {
   --size: clamp(13px, 1.15vw, 20px);
@@ -74,17 +74,8 @@ html[data-intro] .moon-orbit li {
   letter-spacing: -0.05em;
   margin-bottom: 4px;
 }
-.moon-orbit small {
-  display: block;
-  margin-top: 5px;
-  color: var(--accent);
-  text-transform: uppercase;
-  font-size: 0.8em;
-  letter-spacing: 0.1em;
-}
 @media (max-height: 680px), (max-width: 420px) {
   .moon-orbit li { font-size: 11px; line-height: 1.15; }
   .moon-orbit strong { font-size: 24px; margin-bottom: 2px; }
   .orbit-star { top: calc(24px * 0.55 - var(--size) / 2); }
-  .moon-orbit small { margin-top: 3px; }
 }

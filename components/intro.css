@@ -13,6 +13,9 @@ html[data-intro] body {
 html[data-intro] body {
   background: black;
 }
+html[data-intro] .hero-copy {
+  visibility: hidden;
+}
 html[data-intro] .intro {
   position: fixed;
   inset: 0;

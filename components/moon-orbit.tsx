@@ -6,20 +6,20 @@ import { stats } from "@/lib/content";
 import "./moon-orbit.css";
 
 const results = [
-  stats[0],
-  { value: "54M+", label: "Snow White reach", brand: "Disney" },
-  stats[2],
-  { value: "15.7M+", label: "Views on one creator’s page", brand: "Prabhuji Nityanand" },
-  stats[1],
-  { value: "8M+", label: "Views on one reel", brand: "Em’s" },
-  { ...stats[3], brand: "Living Liquidz" },
-  { value: "2M+", label: "Views in one month", brand: "ISKCON Chowpatty" },
-  { value: "1.6M", label: "Baba Quarter reel views", brand: "The Glenwalk" },
-  { value: "10×", label: "Organic sales growth", brand: "Sapna Singhania" },
-  { value: "550%", label: "More accounts reached", brand: "ISKCON Chowpatty" },
-  { value: "585K", label: "Accounts reached organically", brand: "Mansionz" },
-  { value: "1M+", label: "Skincare reel views", brand: "Dr. Bindu Sthalekar" },
-  { value: "55K+", label: "Launch reel views in week one", brand: "Radio Bar" },
+  { value: stats[0].value, label: "brands served" },
+  { value: "54M+", label: "reach" },
+  { value: stats[2].value, label: "views" },
+  { value: "15.7M+", label: "views" },
+  { value: stats[1].value, label: "experience" },
+  { value: "8M+", label: "views" },
+  { value: stats[3].value, label: "return on ad spend" },
+  { value: "2M+", label: "views" },
+  { value: "1.6M", label: "views" },
+  { value: "10×", label: "sales growth" },
+  { value: "550%", label: "accounts reached" },
+  { value: "585K", label: "accounts reached" },
+  { value: "1M+", label: "views" },
+  { value: "55K+", label: "views" },
 ];
 
 /** Seconds between one number and the next, and for one to cross. */
@@ -191,7 +191,7 @@ export default function MoonOrbit() {
 
   return (
     <div className="moon-orbit">
-      <ul ref={list} aria-label="Agency and campaign results">
+      <ul ref={list} aria-label="Agency metrics">
         {results.map((result) => (
           <li key={result.value}>
             <div>
@@ -201,7 +201,6 @@ export default function MoonOrbit() {
               </i>
               <strong>{result.value}</strong>
               <span className="orbit-label">{result.label}</span>
-              {"brand" in result && <small>{result.brand}</small>}
             </div>
           </li>
         ))}

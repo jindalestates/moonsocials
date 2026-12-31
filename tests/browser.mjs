@@ -84,11 +84,14 @@ try {
   watch(page);
   await page.goto(url, { waitUntil: "load" });
 
+  await page.waitForFunction(() => document.documentElement.dataset.intro === "playing");
+  assert.equal(await page.locator(".hero-copy").evaluate(el => getComputedStyle(el).visibility), "hidden");
   await page.waitForFunction(() => sessionStorage.getItem("moon-intro") && !document.documentElement.dataset.intro);
   const moon = page.locator(".moon-host");
   const sky = page.locator(".reel-universe");
   await moon.locator("canvas").waitFor();
   assert.equal(await sky.isVisible(), false);
+  assert.equal(await page.locator(".hero-copy").evaluate(el => getComputedStyle(el).visibility), "visible");
   assert.equal(await page.locator(".hero-copy").evaluate(el => getComputedStyle(el).opacity), "1");
   assert.ok(await page.locator("#about").evaluate(el => el.offsetTop > innerHeight * 1.2),
     "the opening camera has extra scroll distance");
